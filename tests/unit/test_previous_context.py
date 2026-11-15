@@ -1,41 +1,52 @@
-import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+
+import pytest
+
 from phowhisper import pipeline, rescorer
 
 
-class ContextSmoke(unittest.TestCase):
-    def test_fast_default_and_explicit_baseline(self):
-        model = Mock()
-        model.transcribe.return_value = {'text': ' ok '}
-        with patch.object(pipeline, 'get_model', return_value=model):
-            self.assertEqual(pipeline.transcribe('unused'), 'ok')
-            self.assertFalse(model.transcribe.call_args.kwargs['condition_on_previous_text'])
-            pipeline.transcribe('unused', condition_on_previous_text=True)
-            self.assertTrue(model.transcribe.call_args.kwargs['condition_on_previous_text'])
-
-    def test_prompt_tail_budget_and_empty(self):
-        tokenizer = SimpleNamespace(encode=lambda text: list(range(len(text))))
-        with patch.object(rescorer.whisper.tokenizer, 'get_tokenizer', return_value=tokenizer):
-            model = SimpleNamespace(is_multilingual=True, num_languages=99,
-                                    dims=SimpleNamespace(n_text_ctx=448))
-            self.assertEqual(rescorer.previous_prompt('x'*500, model), list(range(278, 501)))
-            self.assertIsNone(rescorer.previous_prompt('', model))
-
-    def test_rescore_prompt_forwarding(self):
-        with patch.object(pipeline, 'get_model', return_value=object()), \
-                patch.object(rescorer, 'rescore_audio', return_value='accepted') as decode:
-            self.assertEqual(pipeline.transcribe('unused', rescore=True, previous_text='context',
-                                                 condition_on_previous_text=True), 'accepted')
-            self.assertEqual(decode.call_args.kwargs['previous_text'], 'context')
-
-    def test_rescore_context_disabled_by_default_and_explicitly(self):
-        with patch.object(pipeline, 'get_model', return_value=object()), \
-                patch.object(rescorer, 'rescore_audio', return_value='accepted') as decode:
-            for options in ({}, {'condition_on_previous_text': False}):
-                pipeline.transcribe('unused', rescore=True, previous_text='ignored', **options)
-                self.assertNotIn('previous_text', decode.call_args.kwargs)
+@pytest.mark.parametrize("enabled", [False, True])
+def test_fast_context_is_opt_in(enabled):
+    model = Mock(device="cpu")
+    model.transcribe.return_value = {"text": " xin chào "}
+    with patch.object(pipeline, "get_model", return_value=model):
+        kwargs = {"condition_on_previous_text": True} if enabled else {}
+        assert pipeline.transcribe("audio.wav", **kwargs) == "xin chào"
+    assert model.transcribe.call_args.kwargs["condition_on_previous_text"] is enabled
 
 
-if __name__ == '__main__':
-    unittest.main()
+def test_previous_prompt_tail_budget_and_empty_input():
+    model = SimpleNamespace(
+        is_multilingual=True, num_languages=99, dims=SimpleNamespace(n_text_ctx=448)
+    )
+    tokenizer = Mock()
+    tokenizer.encode.return_value = list(range(500))
+    with patch.object(
+        rescorer.whisper.tokenizer, "get_tokenizer", return_value=tokenizer
+    ):
+        assert rescorer.previous_prompt(" previous ", model) == list(range(277, 500))
+        tokenizer.encode.assert_called_once_with(" previous")
+        assert rescorer.previous_prompt("  ", model) is None
+        assert rescorer.previous_prompt(None, model) is None
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_rescore_previous_text_only_when_enabled(enabled):
+    with (
+        patch.object(pipeline, "get_model", return_value=Mock(device="cpu")),
+        patch.object(rescorer, "rescore_audio", return_value="result") as score,
+    ):
+        assert (
+            pipeline.transcribe(
+                "audio.wav",
+                rescore=True,
+                previous_text="previous",
+                condition_on_previous_text=enabled,
+            )
+            == "result"
+        )
+    assert score.call_args.kwargs.get("previous_text") == (
+        "previous" if enabled else None
+    )
+    assert ("previous_text" in score.call_args.kwargs) is enabled

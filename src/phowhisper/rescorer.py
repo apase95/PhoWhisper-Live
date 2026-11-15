@@ -1,12 +1,12 @@
-"""Tạo giả thuyết beam search rồi tái xếp hạng bằng GPT-2 hoặc PhoBERT.
+"""Rank beam candidates with a local GPT-2 snapshot.
 
-Gate âm học có thể trả top-1 trước khi tải LM. Điểm kết hợp chỉ chọn trong
-các giả thuyết sẵn có, không sinh câu sửa mới và không bảo đảm tăng độ đúng.
-Nhánh này lấy một cửa sổ Mel đầu tiên, không lặp phân đoạn như transcribe
-cho toàn bộ tệp dài. Phụ thuộc API giải mã nội bộ của OpenAI Whisper.
+The acoustic gate can return top-1 before loading the LM. Scores select an
+existing candidate, not a new sentence, and may not improve accuracy.
+Read only the first Mel window. Use OpenAI Whisper's internal decoding API.
 """
 
 import logging
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -25,42 +25,45 @@ DEFAULT_ALPHA_GPT2 = 0.200
 DEFAULT_BETA_GPT2 = -0.020
 DEFAULT_GAMMA_GPT2 = -0.20
 
-DEFAULT_ALPHA_PHOBERT = 0.130
-DEFAULT_BETA_PHOBERT = -0.008
-DEFAULT_GAMMA_PHOBERT = -0.20
-
 # Default confidence threshold for dynamic gating (skip LM when acoustic avg_lp >= threshold)
 DEFAULT_CONFIDENCE_THRESHOLD = -0.020
 
 
-def extract_standard_mel(audio_input: str | Path | np.ndarray, model: whisper.Whisper) -> torch.Tensor:
-    """Đọc đường dẫn hoặc waveform, lấy cửa sổ Mel đầu và pad/trim đủ N_FRAMES.
+def extract_standard_mel(
+    audio_input: str | Path | np.ndarray, model: whisper.Whisper
+) -> torch.Tensor:
+    """Load a path or waveform and pad or trim its first Mel window.
 
-    Số dải Mel theo model; tensor được đưa lên model.device, với float16
-    nếu CUDA khả dụng, ngược lại float32. Không giải mã các cửa sổ tiếp theo.
+    Use the model's Mel band count and device. Use float16 when CUDA is
+    available, otherwise float32. Do not decode later windows.
     """
     if isinstance(audio_input, (str, Path)):
         audio = whisper.load_audio(str(audio_input))
     else:
         audio = audio_input
 
-    dtype = torch.float16 if torch.cuda.is_available() else torch.float32
-    mel_full = whisper.log_mel_spectrogram(audio, model.dims.n_mels, padding=whisper.audio.N_SAMPLES)
+    dtype = torch.float16 if str(model.device).startswith("cuda") else torch.float32
+    mel_full = whisper.log_mel_spectrogram(
+        audio, model.dims.n_mels, padding=whisper.audio.N_SAMPLES
+    )
     content_frames = mel_full.shape[-1] - whisper.audio.N_FRAMES
     segment_size = min(whisper.audio.N_FRAMES, max(0, content_frames))
     mel_segment = mel_full[:, 0:segment_size]
-    return whisper.pad_or_trim(mel_segment, whisper.audio.N_FRAMES).to(model.device).to(dtype)
+    return (
+        whisper.pad_or_trim(mel_segment, whisper.audio.N_FRAMES)
+        .to(model.device)
+        .to(dtype)
+    )
 
 
 class NBestDecodingTask(whisper.decoding.DecodingTask):
-    """Mở rộng DecodingTask để thu các ứng viên beam thay vì chỉ một kết quả."""
+    """Collect beam candidates instead of a single decoding result."""
 
     def run_nbest(self, mel: torch.Tensor) -> list[list[dict[str, Any]]]:
-        """Giải mã batch Mel và trả danh sách ứng viên riêng cho từng âm thanh.
+        """Decode a Mel batch and return candidates for each audio item.
 
-        Mỗi ứng viên có text, tokens, tổng logprob và trung bình chia cho
-        số token cộng một. Rank bắt đầu từ 1 theo tổng logprob giảm dần;
-        decoder được reset trước lượt chạy.
+        Include text, tokens, total logprob, and logprob per token plus one.
+        Rank from 1 by descending total logprob. Reset the decoder first.
         """
         self.decoder.reset()
         tokenizer = self.tokenizer
@@ -83,9 +86,7 @@ class NBestDecodingTask(whisper.decoding.DecodingTask):
             for t_seq, lp in zip(tokens[a_idx], sum_logprobs[a_idx]):
                 eot_matches = (t_seq == tokenizer.eot).nonzero()
                 eot_idx = (
-                    eot_matches[0, 0].item()
-                    if len(eot_matches) > 0
-                    else len(t_seq)
+                    eot_matches[0, 0].item() if len(eot_matches) > 0 else len(t_seq)
                 )
                 cand_tokens = t_seq[self.sample_begin : eot_idx].tolist()
                 text = tokenizer.decode(cand_tokens).strip()
@@ -108,26 +109,35 @@ class NBestDecodingTask(whisper.decoding.DecodingTask):
 
 @lru_cache(maxsize=2)
 def get_lm_model(model_name: str = DEFAULT_LM_MODEL) -> tuple[Any, Any]:
-    """Nạp lười và cache tối đa hai cặp model/tokenizer theo tên Hugging Face.
+    """Load and cache up to two local GPT-2 model/tokenizer pairs.
 
-    Tên chứa phobert dùng masked LM, còn lại dùng causal LM; đặt eval và
-    chọn CUDA/CPU. from_pretrained có thể tải và ghi cache trên đĩa. Thiếu
-    transformers hoặc lỗi tải được truyền ra để rescore_audio fallback.
+    Require a GPT-2 config and local files only; never download weights.
+    Set evaluation mode and use CPU unless PHOWHISPER_DEVICE overrides it.
+    Import and load errors reach rescore_audio for its top-1 fallback.
     """
     try:
-        from transformers import AutoModelForCausalLM, AutoModelForMaskedLM, AutoTokenizer
+        from transformers import (
+            AutoConfig,
+            AutoModelForCausalLM,
+            AutoTokenizer,
+        )
     except ImportError as exc:
         raise ImportError(
             "Transformers is required for LM rescoring. "
             "Install it via `pip install transformers`."
         ) from exc
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    tokenizer = AutoTokenizer.from_pretrained(model_name)
-    if "phobert" in model_name.lower():
-        model = AutoModelForMaskedLM.from_pretrained(model_name).to(device)
-    else:
-        model = AutoModelForCausalLM.from_pretrained(model_name).to(device)
+    device = os.environ.get("PHOWHISPER_DEVICE", "cpu")
+    model_name = os.environ.get("PHOWHISPER_GPT2_PATH", model_name)
+    if not Path(model_name).is_dir():
+        raise FileNotFoundError("Set PHOWHISPER_GPT2_PATH to a local model snapshot")
+    config = AutoConfig.from_pretrained(model_name, local_files_only=True)
+    if config.model_type != "gpt2":
+        raise ValueError("Only GPT-2 rescoring is supported")
+    tokenizer = AutoTokenizer.from_pretrained(model_name, local_files_only=True)
+    model = AutoModelForCausalLM.from_pretrained(model_name, local_files_only=True).to(
+        device
+    )
     model.eval()
     return model, tokenizer
 
@@ -137,10 +147,13 @@ def previous_prompt(text, model):
     if not text or not text.strip():
         return None
     tokenizer = whisper.tokenizer.get_tokenizer(
-        model.is_multilingual, num_languages=model.num_languages,
-        language='vi', task='transcribe')
+        model.is_multilingual,
+        num_languages=model.num_languages,
+        language="vi",
+        task="transcribe",
+    )
     budget = max(0, model.dims.n_text_ctx // 2 - 1)
-    return tokenizer.encode(' ' + text.strip())[-budget:] if budget else None
+    return tokenizer.encode(" " + text.strip())[-budget:] if budget else None
 
 
 def rescore_audio(
@@ -154,29 +167,27 @@ def rescore_audio(
     confidence_threshold: float | None = DEFAULT_CONFIDENCE_THRESHOLD,
     previous_text: str | None = None,
 ) -> str:
-    """Trả văn bản ứng viên được chọn từ một cửa sổ âm thanh.
+    """Select candidate text from one audio window with beam size 5 by default.
 
-    Beam mặc định 5; không có ứng viên trả chuỗi rỗng, chỉ một ứng viên
-    hoặc top-1 có avg_logprob >= -0.020 thì trả ngay, không nạp LM.
-    confidence_threshold=None tắt gate. Bộ alpha/beta/gamma mặc định là
-    0.200/-0.020/-0.20 cho GPT-2 và 0.130/-0.008/-0.20 cho PhoBERT.
+    Return empty text for no candidates. Return a single candidate or a
+    confident top-1 without loading the LM. None disables the confidence gate.
+    Default alpha/beta/gamma values are 0.200/-0.020/-0.20 for GPT-2.
 
-    Điểm là avg_logprob + alpha * điểm LM + beta * số từ chuẩn hóa.
-    Chỉ thay top-1 khi điểm tăng và chênh lệch âm học >= gamma. Chuẩn hóa
-    phục vụ chấm điểm, kết quả vẫn là text gốc của ứng viên, bỏ khoảng trắng
-    hai đầu. Lỗi trong bước LM/chọn điểm được log warning rồi trả top-1;
-    lỗi trích Mel hoặc beam search trước đó không được fallback ở đây.
+    Score = avg_logprob + alpha * LM score + beta * normalized word count.
+    Replace top-1 only for a higher score and an acoustic gap >= gamma.
+    Normalize for scoring only; return original text with whitespace trimmed.
+    LM or selection errors log a warning and return top-1. Mel extraction
+    and beam search errors reach the caller.
     """
-    is_phobert = "phobert" in lm_model_name.lower()
     if alpha is None:
-        alpha = DEFAULT_ALPHA_PHOBERT if is_phobert else DEFAULT_ALPHA_GPT2
+        alpha = DEFAULT_ALPHA_GPT2
     if beta is None:
-        beta = DEFAULT_BETA_PHOBERT if is_phobert else DEFAULT_BETA_GPT2
+        beta = DEFAULT_BETA_GPT2
     if gamma is None:
-        gamma = DEFAULT_GAMMA_PHOBERT if is_phobert else DEFAULT_GAMMA_GPT2
+        gamma = DEFAULT_GAMMA_GPT2
 
     mel = extract_standard_mel(audio_input, whisper_model)
-    use_fp16 = torch.cuda.is_available()
+    use_fp16 = str(whisper_model.device).startswith("cuda")
 
     options = whisper.DecodingOptions(
         language="vi",
@@ -211,72 +222,33 @@ def rescore_audio(
         lm_model, lm_tokenizer = get_lm_model(lm_model_name)
         device = next(lm_model.parameters()).device
 
-        # PhoBERT dùng pyvi và trung bình logprob khi che từng token theo lô 16.
-        if is_phobert:
-            import torch.nn.functional as F
-            from pyvi import ViTokenizer
-
-            max_chunk_size = 16
-            max_seq_len = getattr(lm_tokenizer, "model_max_length", 256)
-            if max_seq_len > 512:
-                max_seq_len = 256
-
-            for c in cands:
-                c["normalized_text"] = normalize_vietnamese(c["text"])
-                if not c["normalized_text"]:
-                    c["lm_logprob_per_token"] = -20.0
-                    continue
-                segmented = ViTokenizer.tokenize(c["normalized_text"])
-                input_ids = lm_tokenizer.encode(
-                    segmented,
-                    return_tensors="pt",
-                    truncation=True,
-                    max_length=max_seq_len,
-                ).to(device)[0]
-
-                L = len(input_ids)
-                if L <= 2:
-                    c["lm_logprob_per_token"] = 0.0
-                    continue
-
-                positions = torch.arange(1, L - 1, device=device)
-                target_ids = input_ids[positions]
-                T = len(positions)
-                token_lps = []
-
-                for start in range(0, T, max_chunk_size):
-                    end = min(start + max_chunk_size, T)
-                    pos = positions[start:end]
-                    tgt = target_ids[start:end]
-                    k = len(pos)
-
-                    chunk_batch = input_ids.unsqueeze(0).repeat(k, 1)
-                    chunk_batch[torch.arange(k, device=device), pos] = lm_tokenizer.mask_token_id
-
-                    with torch.no_grad():
-                        sub_logits = lm_model(chunk_batch).logits
-                    m_logits = sub_logits[torch.arange(k, device=device), pos]
-                    token_lps.append(F.log_softmax(m_logits, dim=-1)[torch.arange(k, device=device), tgt])
-
-                c["lm_logprob_per_token"] = float(torch.cat(token_lps).mean().item())
-        else:
-            # GPT-2 chấm văn bản chuẩn hóa bằng âm của causal language-model loss.
-            for c in cands:
-                c["normalized_text"] = normalize_vietnamese(c["text"])
-                if not c["normalized_text"]:
-                    c["lm_logprob_per_token"] = -20.0
-                    continue
-                inp = lm_tokenizer.encode(c["normalized_text"], return_tensors="pt").to(device)
-                with torch.no_grad():
-                    loss = lm_model(inp, labels=inp).loss
-                    c["lm_logprob_per_token"] = -float(loss.item())
+        # GPT-2 scores normalized text with negative causal LM loss.
+        for c in cands:
+            c["normalized_text"] = normalize_vietnamese(c["text"])
+            if not c["normalized_text"]:
+                c["lm_logprob_per_token"] = -20.0
+                continue
+            inp = lm_tokenizer.encode(c["normalized_text"], return_tensors="pt").to(
+                device
+            )
+            with torch.no_grad():
+                loss = lm_model(inp, labels=inp).loss
+                c["lm_logprob_per_token"] = -float(loss.item())
 
         top1_ac = top1["avg_logprob"]
         best_cand = top1
-        best_score = top1_ac + alpha * top1.get("lm_logprob_per_token", 0.0) + beta * len(top1["normalized_text"].split())
+        best_score = (
+            top1_ac
+            + alpha * top1.get("lm_logprob_per_token", 0.0)
+            + beta * len(top1["normalized_text"].split())
+        )
 
         for c in cands[1:]:
-            score = c["avg_logprob"] + alpha * c.get("lm_logprob_per_token", 0.0) + beta * len(c["normalized_text"].split())
+            score = (
+                c["avg_logprob"]
+                + alpha * c.get("lm_logprob_per_token", 0.0)
+                + beta * len(c["normalized_text"].split())
+            )
             if score > best_score and (c["avg_logprob"] - top1_ac) >= gamma:
                 best_score = score
                 best_cand = c

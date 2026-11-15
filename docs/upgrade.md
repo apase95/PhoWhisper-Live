@@ -1,5 +1,8 @@
 # PhoWhisper + GPT-2: Nhật Ký Nâng Cấp & Tối Ưu Hóa
 
+> Historical log at revision `a04fc72`. Old commands may refer to retired code.
+> See [current usage](usage.md) and [archive](archive.md).
+
 ## Hiện tại — 2026-11-10
 
 Official small mặc định theo quyết định người dùng; base archive cục bộ có kiểm

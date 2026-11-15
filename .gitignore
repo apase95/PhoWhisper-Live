@@ -19,3 +19,16 @@ models/*.provenance.json
 # OpenArms runtime logs
 .openarms/logs/
 .openarms/.handoff-lock
+
+# Local development caches and build products
+.venv-benchmark/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Private local artifacts; do not publish or remove during source cleanup
+/outputs/config-snapshots/
+/outputs/review-packages/
+/deploy/artifacts/
+/temp_session_kaggle/

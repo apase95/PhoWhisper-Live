@@ -1,5 +1,9 @@
 # VietMed100 public workflow comparison protocol
 
+> Historical protocol at revision `a04fc72`. The runner below is retired.
+> See [archive](archive.md) for recovery and [local training](local-training.md)
+> for the supported local workflow.
+
 Run from repository root with `PYTHONPATH=.:src` and the benchmark interpreter.
 Completed results are linked below; no inference was rerun for this guide.
 Current default is official small by user decision on 2026-11-10, not automatic promotion.

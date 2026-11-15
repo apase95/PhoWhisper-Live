@@ -1,4 +1,5 @@
 """Atomic, lightweight training provenance, without changing save policy."""
+
 import json
 import math
 import os
@@ -36,27 +37,54 @@ class EpochManifest:
     def __init__(self, output, provenance):
         self.output = Path(output).resolve()
         self.path = self.output / "epochs.json"
-        self.data = json.loads(self.path.read_text(encoding="utf-8")) if self.path.exists() else {
-            "schema_version": 1, "invocations": [], "epochs": [],
-            "checkpoints": [], "final_models": [],
-        }
+        self.data = (
+            json.loads(self.path.read_text(encoding="utf-8"))
+            if self.path.exists()
+            else {
+                "schema_version": 1,
+                "invocations": [],
+                "epochs": [],
+                "checkpoints": [],
+                "final_models": [],
+            }
+        )
         if self.data["schema_version"] != 1:
             raise ValueError("Unsupported epoch metadata schema")
         self.invocation = uuid.uuid4().hex
         self._metrics = {}
-        self.data["invocations"].append(dict(id=self.invocation, started_at=_now(), provenance=provenance))
+        self.data["invocations"].append(
+            dict(id=self.invocation, started_at=_now(), provenance=provenance)
+        )
         self.flush()
 
     def epoch_end(self, epoch, global_step, metrics=None):
-        if epoch is None or not math.isfinite(epoch) or epoch <= 0 or abs(epoch - round(epoch)) > 1e-8:
+        if (
+            epoch is None
+            or not math.isfinite(epoch)
+            or epoch <= 0
+            or abs(epoch - round(epoch)) > 1e-8
+        ):
             return
-        record = next((r for r in self.data["epochs"] if
-                       (r["invocation"], r["epoch"], r["global_step"]) ==
-                       (self.invocation, round(epoch), global_step)), None)
+        record = next(
+            (
+                r
+                for r in self.data["epochs"]
+                if (r["invocation"], r["epoch"], r["global_step"])
+                == (self.invocation, round(epoch), global_step)
+            ),
+            None,
+        )
         if record is None:
-            self.data["epochs"].append(dict(invocation=self.invocation, epoch=round(epoch),
-                global_step=global_step, timestamp=_now(),
-                metrics={**self._metrics.get(global_step, {}), **(metrics or {})}, checkpoint_steps=[]))
+            self.data["epochs"].append(
+                dict(
+                    invocation=self.invocation,
+                    epoch=round(epoch),
+                    global_step=global_step,
+                    timestamp=_now(),
+                    metrics={**self._metrics.get(global_step, {}), **(metrics or {})},
+                    checkpoint_steps=[],
+                )
+            )
         elif metrics:
             record["metrics"].update(metrics)
         self.flush()
@@ -69,36 +97,63 @@ class EpochManifest:
         """
         self._metrics.setdefault(global_step, {}).update(metrics)
         for record in self.data["epochs"]:
-            if record["invocation"] == self.invocation and record["global_step"] == global_step:
+            if (
+                record["invocation"] == self.invocation
+                and record["global_step"] == global_step
+            ):
                 record["metrics"].update(metrics)
         self.flush()
 
     def saved(self, global_step, path):
         path = Path(path).resolve()
         if not path.is_dir():
-            raise ValueError("Checkpoint save must be observed after directory creation")
-        if not any(r["invocation"] == self.invocation and r["path"] == str(path)
-                   for r in self.data["checkpoints"]):
-            self.data["checkpoints"].append(dict(invocation=self.invocation,
-                global_step=global_step, path=str(path), timestamp=_now()))
+            raise ValueError(
+                "Checkpoint save must be observed after directory creation"
+            )
+        if not any(
+            r["invocation"] == self.invocation and r["path"] == str(path)
+            for r in self.data["checkpoints"]
+        ):
+            self.data["checkpoints"].append(
+                dict(
+                    invocation=self.invocation,
+                    global_step=global_step,
+                    path=str(path),
+                    timestamp=_now(),
+                )
+            )
         self.flush()
 
     def final_model(self, path, global_step):
         if not Path(path).exists():
             raise ValueError("Final model must exist after successful save")
-        self.data["final_models"].append(dict(invocation=self.invocation,
-            path=str(Path(path).resolve()), global_step=global_step, timestamp=_now()))
+        self.data["final_models"].append(
+            dict(
+                invocation=self.invocation,
+                path=str(Path(path).resolve()),
+                global_step=global_step,
+                timestamp=_now(),
+            )
+        )
         self.flush()
 
     def flush(self):
         for checkpoint in self.data["checkpoints"]:
             checkpoint["exists"] = Path(checkpoint["path"]).is_dir()
         for epoch in self.data["epochs"]:
-            epoch["checkpoint_steps"] = [r["global_step"] for r in self.data["checkpoints"]
-                if r["invocation"] == epoch["invocation"] and r["global_step"] == epoch["global_step"]]
+            epoch["checkpoint_steps"] = [
+                r["global_step"]
+                for r in self.data["checkpoints"]
+                if r["invocation"] == epoch["invocation"]
+                and r["global_step"] == epoch["global_step"]
+            ]
         self.output.mkdir(parents=True, exist_ok=True)
-        payload = json.dumps(_clean(self.data), ensure_ascii=False, allow_nan=False, indent=2)
-        fd, temporary = tempfile.mkstemp(prefix=".epochs-", suffix=".tmp", dir=self.output)
+        payload = json.dumps(
+            _clean(self.data), ensure_ascii=False, allow_nan=False, indent=2
+        )
+        fd, temporary = tempfile.mkstemp(
+            prefix=".epochs-", suffix=".tmp", dir=self.output
+        )
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 stream.write(payload)
@@ -134,7 +189,7 @@ class EpochMetadataCallback:
 
     def on_save(self, args, state, control, **kwargs):
         if state.is_world_process_zero and self.manifest:
-            checkpoint = Path(args.output_dir) / f'checkpoint-{state.global_step}'
+            checkpoint = Path(args.output_dir) / f"checkpoint-{state.global_step}"
             if checkpoint.is_dir():
                 self.manifest.saved(state.global_step, checkpoint)
 

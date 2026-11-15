@@ -1,12 +1,4 @@
-# Legacy all-tools environment, not the minimal installed inference dependency set.
-# Prefer pip install -e . with explicit extras; training has separate requirements.
-torch>=2.2
-openai-whisper>=20240930
-safetensors>=0.4
-gradio>=5.0
-librosa>=0.10
-matplotlib>=3.8
-numpy>=1.26
-soundfile>=0.12
-jiwer>=4.0
-kaggle>=2.2
+# Runtime only; optional tooling is declared in pyproject.toml.
+torch==2.6.0
+openai-whisper==20250625
+numpy==2.2.6

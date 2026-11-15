@@ -1,5 +1,8 @@
 # Small mặc định và archive base — 2026-11-10
 
+> Historical activation record, not the current training/deployment guide.
+> See [local training](local-training.md) and [deployment](deployment.md).
+
 Người dùng chọn official small sau nhận xét định tính và các số đo đã lưu.
 Không phải tuyên bố gate base/small 2026-11-09 đã đạt: CER và CI hai phía không
 đạt tiêu chí cũ; báo cáo/config lịch sử giữ nguyên.

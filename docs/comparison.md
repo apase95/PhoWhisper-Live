@@ -1,5 +1,8 @@
 # So sánh workflow small hiện tại
 
+> Historical guide at revision `a04fc72`, not the current deployment workflow.
+> See [current usage](usage.md) and [archive](archive.md). Measurements below are unchanged.
+
 Mặc định từ 2026-11-10: official small, không local fine-tune; runtime OpenAI
 Whisper Python/PyTorch. Chưa có đối chứng HF-small khớp protocol để kết luận
 giảm VRAM hoặc tăng tốc bao nhiêu phần trăm.

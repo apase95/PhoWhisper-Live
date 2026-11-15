@@ -1,4 +1,5 @@
 """Isolated persistence checks; no model or network dependencies."""
+
 import json
 from unittest.mock import patch
 
@@ -28,10 +29,17 @@ def test_partial_nonfinite_and_atomic(tmp_path):
     data = json.loads((tmp_path / "epochs.json").read_text())
     assert data["epochs"] == []
     manifest.epoch_end(1, 10, {"loss": float("inf")})
-    assert json.loads((tmp_path / "epochs.json").read_text())["epochs"][0]["metrics"]["loss"] is None
+    assert (
+        json.loads((tmp_path / "epochs.json").read_text())["epochs"][0]["metrics"][
+            "loss"
+        ]
+        is None
+    )
     previous = (tmp_path / "epochs.json").read_bytes()
+
     def fail(*args):
         raise OSError("replacement failed")
+
     with patch("training.metadata.os.replace", fail):
         try:
             manifest.flush()
@@ -71,8 +79,13 @@ def test_no_save_and_new_output_resume(tmp_path):
 if __name__ == "__main__":
     from pathlib import Path
     from tempfile import TemporaryDirectory
-    for test in (test_epoch_save_prune_resume, test_partial_nonfinite_and_atomic,
-                 test_save_before_epoch_and_late_metrics, test_no_save_and_new_output_resume):
+
+    for test in (
+        test_epoch_save_prune_resume,
+        test_partial_nonfinite_and_atomic,
+        test_save_before_epoch_and_late_metrics,
+        test_no_save_and_new_output_resume,
+    ):
         with TemporaryDirectory() as directory:
             test(Path(directory))
     print("4 epoch metadata smoke checks passed")

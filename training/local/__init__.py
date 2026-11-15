@@ -1,1 +1,1 @@
-"""Local training experiments."""
+"""Supported offline, small-only training and final test evaluation."""

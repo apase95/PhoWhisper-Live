@@ -1,164 +1,145 @@
-# PhoWhisper-small + GPT-2 — nhận dạng tiếng Việt
+# PhoWhisper-small
 
-Runtime **OpenAI Whisper Python/PyTorch**, checkpoint chính thức
-`vinai/PhoWhisper-small` revision `a86b604c346caf7148c37512eafe783a16420adb`.
-Không phải C++, faster-whisper hay GGML. Không cần fine-tune để sử dụng.
-Small là mặc định từ 2026-11-10 theo quyết định người dùng sau nhận xét định tính
-và số đo; không phải tuyên bố gate base/small lịch sử đã đạt.
+Vietnamese speech recognition with **PhoWhisper-small** and optional local GPT-2
+rescoring. Train, validate and test on your own machine. Deploy only inference
+code in an AWS Lambda CPU container.
 
-- **Fast mặc định:** Whisper `transcribe`, giữ temperature fallback, không tải LM.
-- **Rescore tùy chọn:** beam 5 + gate âm học + GPT-2 chọn trong N-best;
-  không sinh câu sửa mới, không bảo đảm luôn đúng hơn.
+The runtime uses OpenAI Whisper Python/PyTorch, not faster-whisper or GGML.
+The upstream starting model is `vinai/PhoWhisper-small`, revision
+`a86b604c346caf7148c37512eafe783a16420adb`. Architecture checks verify the small
+shape, not the origin or quality of its weights.
 
-> **Audio dài:** public `--rescore`/`rescore=True` chỉ xử lý **30 giây đầu**.
-> API/UI không tự chia toàn bộ bản ghi. Fast có luồng Whisper cho audio dài;
-> dùng runner phân đoạn bên dưới để so sánh hai mode trên cả bản ghi.
+## Install
 
-## Cài đặt và model
+Use a separate Python environment. Python 3.12 is the deployment target.
+Install the PyTorch build for your hardware first; the Lambda image uses CPU.
 
-Core Python >=3.10 theo metadata; benchmark hiện cần >=3.11 (`datetime.UTC`).
-Cần FFmpeg trên PATH. Môi trường đã đo: Linux, Python 3.14.8,
-torch 2.14.1+cu130, Whisper 20250625, RTX 3050 Laptop 4GB; không phải lock mọi máy.
+```sh
+pip install -e '.[conversion,dev]'
+# Local training and final test evaluation:
+pip install -e '.[training]'
+# Optional GPT-2 rescoring:
+pip install -e '.[rescore]'
+```
 
-```bash
-git clone https://github.com/apase95/Speech-to-Text-PhoWhisper.git
-cd Speech-to-Text-PhoWhisper
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -e .
-# Extras tùy nhu cầu:
-pip install -e '.[rescore,web,conversion]'
-python scripts/convert/convert_phowhisper.py --download \
+FFmpeg is needed for CLI audio-file decoding. The Lambda boundary accepts only
+PCM WAV and converts it to a waveform without calling FFmpeg.
+Model weights and datasets are not included in this package.
+
+## Prepare a model
+
+Provision approved model files before inference. For the upstream checkpoint,
+this explicit preparation command downloads and converts a pinned revision:
+
+```sh
+python -m scripts.convert.convert_phowhisper --download \
   --model-id vinai/PhoWhisper-small \
   --revision a86b604c346caf7148c37512eafe783a16420adb \
   --output models/phowhisper-small.pt
 ```
 
-Converter tải config/weights cùng revision, kiểm tra keys/shapes, ghi provenance;
-không ghi đè output không được xác minh. Clone mới không cần activation archive.
-Package không chứa weights/data. Default path theo cwd là `models/phowhisper-small.pt`;
-override bằng `PHOWHISPER_MODEL_PATH`, restart worker khi đổi model vì loader cache.
+For a local fine-tuned snapshot, use the converter's local input options:
+`python -m scripts.convert.convert_phowhisper --help`.
+Keep source hashes and conversion provenance. Never rename HF weights to `.pt`.
+Inference does not download model files.
 
-## CLI, Python, web
+## Transcribe
 
-```bash
+```sh
 phowhisper --audio audio.wav
-# Rescore trực tiếp chỉ dành cho đoạn <=30 giây:
-phowhisper --audio short.wav --rescore
-phowhisper --audio short.wav --rescore --beam-size 5 --confidence-threshold -0.020
-# Chỉnh tốc độ tùy chọn, không bảo đảm tăng chất lượng:
-phowhisper --audio short.wav --time-stretch-rate 0.9
 ```
 
 ```python
 from phowhisper.pipeline import transcribe
+
 text = transcribe("audio.wav")
-text_rescored = transcribe("short.wav", rescore=True)
 ```
 
-```bash
-PYTHONPATH=src python -m app.web.app
+- CPU is the default. Set `PHOWHISPER_DEVICE=cuda` explicitly for a local GPU.
+- Set `PHOWHISPER_MODEL_PATH` to override `models/phowhisper-small.pt`.
+- A worker caches its model. Restart it after changing artifacts or configuration.
+- GPT-2 is off by default. To use it, provision a complete local GPT-2 snapshot,
+  set `PHOWHISPER_GPT2_PATH`, and use `--rescore` or `rescore=True`.
+- Rescoring reads only the first 30-second window. It does not segment long audio
+  and does not guarantee better accuracy. Use it only with prepared short clips.
+
+## Local train, validation and test
+
+Use explicit, disjoint JSON manifests and a local HF small snapshot:
+
+```sh
+phowhisper-train --model /models/hf-small \
+  --train /data/train.json --validation /data/dev.json \
+  --output /runs/small-01 --device cpu --epochs 3
+python -m training.local.evaluate --run /runs/small-01 \
+  --test /data/test.json --output /runs/small-01/test-report.json
 ```
 
-Web tại `http://localhost:7860`, dùng WAV theo đường vào đã kiểm tra; checkbox
-rescore có cùng giới hạn 30 giây, không tự segment audio dài.
+Training selects the best checkpoint using validation loss only. The final test
+is a separate action and does not change model selection. See
+[local training](docs/local-training.md) for audio requirements, resume,
+split-overlap checks, provenance and conversion.
 
-So sánh bản ghi dài trên cùng mảnh **28 giây độc lập** (cần CUDA, checkpoint và
-LM pinned đã cache theo [benchmark guide](benchmarks/README.md)):
+For existing transcript pairs, run quality-only evaluation:
 
-```bash
-PYTHONPATH=.:src python -m benchmarks.runners.compare_personal_small \
-  --audio recording.m4a --output-dir outputs/benchmarks/personal-small-new
+```sh
+phowhisper-evaluate pairs.jsonl
 ```
 
-Không giữ ngữ cảnh chéo đoạn. Shared decode/canonicalization, load và warmup
-không nằm trong thời gian inference từng mode.
+Each JSONL row has `reference` and `hypothesis` strings. This command reports
+WER/CER; it does not run inference or measure latency.
 
-## Số đo small thực tế
+## Production boundary
 
-### Viet-BUD500: cùng holdout 500 mẫu, 1.300,656 giây audio
+The repository includes a Lambda Function URL handler, CPU Dockerfile and a
+small static frontend. The default image contains no training code or GPT-2.
+Supply approved model artifacts before building it.
 
-| Chỉ số | Small fast public | Small + GPT-2 rescore |
-|---|---:|---:|
-| WER | 9,4854% | 7,8500% |
-| CER | 6,4873% | 5,8158% |
-| Exact match sau normalization | 47,8% | 52,0% |
-| Inference | 242,563 s | 574,352 s |
-| RTF (thấp hơn tốt hơn) | 0,18649 | 0,44159 |
-| Median / p95 latency | 0,436 / 0,690 s | 1,158 / 1,526 s |
-| Word S / D / I | 271 / 60 / 104 | 195 / 80 / 85 |
+The current API accepts base64 mono 16-bit PCM WAV at 16 kHz, up to 30 seconds.
+It does not implement long-audio jobs or S3 uploads. The frontend does not provide
+authentication; configure a real authenticated gateway or signed caller before
+private use. CORS is not authentication.
 
-Đủ 500/500 mỗi mode, không lỗi. WER giảm 1,6354 điểm phần trăm nhưng deletion
-**tăng 60 → 80**. Gate bỏ LM ở 253/500 (50,6%), không suy rộng sang dữ liệu khác.
-Bootstrap 2.000 lần, seed 42: 95% CI B−A [-2,6666; -0,6954] điểm phần trăm;
-0/2.000 resample không âm không có nghĩa xác suất bằng không. Cohort local này
-đã từng đánh giá, không hoàn toàn mới hay bảo đảm không trùng upstream training.
+See [deployment](docs/deployment.md) for artifact checks, ECR, IAM, limits,
+concurrency and privacy. CPU capacity and cold start have **not** been measured
+for this deployment. No AWS resources are created by these files.
 
-Peak CUDA allocated sau warmup: **1.118.336.512 / 1.635.197.440 bytes**;
-reserved: **2.128.609.280 / 2.254.438.400 bytes** (fast/rescore).
-Peak allocated khi load: 1.936.234.496 bytes cả hai mode. Đây là allocator
-PyTorch, không phải toàn VRAM nvidia-smi. Đã chạy batch 1 trên GPU 4GB;
-chưa chứng minh concurrency, CPU throughput hay giảm 70% bộ nhớ so với HF-small.
+## Source layout
 
-[Báo cáo, protocol và giới hạn](reports/phowhisper-small-public-modes-vietbud500-20261110.md)
-• [JSON curated](configs/evaluations/phowhisper-small-public-modes-vietbud500.json)
-
-### VietMed100 và audio cá nhân
-
-| Tập / mode small | WER | CER | RTF |
-|---|---:|---:|---:|
-| VietMed all100 fast | 15,8623% | 11,6275% | 0,118819 |
-| VietMed all100 rescore | 15,0712% | 11,1571% | 0,300278 |
-| VietMed test15 fast | 17,4479% | 12,4456% | — |
-| VietMed test15 rescore | 18,4896% | 13,2545% | — |
-
-VietMed là **100 đoạn, khoảng 625 giây, tối đa 8 giây/đoạn**, không phải 100 giờ.
-Official checkpoints, không local fine-tune; upstream exposure chưa rõ.
-Test15 quá nhỏ để tổng quát và cho thấy rescoring có thể làm xấu kết quả.
-[Báo cáo VietMed](reports/vietmed100-base-small-fast-rescoring-20261109.md).
-
-Một clip cá nhân 84,7146875 giây decoded (container 84,714667 giây), chia
-28/28/28/0,7146875 giây: fast 3,61945 s (RTF 0,04273), rescore 10,08716 s
-(RTF 0,11907). Không reference nên **không WER/CER hay phần trăm độ đúng**.
-Nhận xét tích cực của người dùng không thay thế ground truth; không công bố
-audio/transcript riêng tư.
-
-## Cơ chế và giới hạn
-
-```mermaid
-graph TD
-    A[Audio] --> M{Mode}
-    M -->|fast| F[Whisper transcribe - temperature fallback]
-    F --> O[Transcript gốc - trim]
-    M -->|rescore| B[Mel cửa sổ đầu - beam 5]
-    B --> G{Một candidate hoặc gate âm học}
-    G -->|trả top-1| O
-    G -->|cần LM| L[GPT-2 chấm candidate]
-    L --> S[Biên âm học và điểm kết hợp]
-    S --> O
+```text
+src/phowhisper/   Inference, GPT-2 rescoring and Lambda boundary
+training/local/  Offline training and final test evaluation
+evaluation/      Transcript-pair WER/CER
+scripts/         Data preparation, conversion and model activation
+deploy/          CPU Lambda image and dependency pins
+frontend/        Static browser UI
+tests/           Supported unit and integration checks
+benchmarks/      Retained metric helpers, manifests and annotations
+docs/            Current guides and archive index
 ```
 
-`score = avg_logprob + 0.200 * LM_logprob_per_token - 0.020 * normalized_word_count`.
-Chỉ đổi candidate nếu score tăng và chênh âm học >= -0.20; gate tại -0.020.
-Tham số kế thừa base, không retune small. Normalization phục vụ score/metrics,
-**không ép harmonization dấu thanh lên transcript trả về**. LM lỗi có thể warning
-rồi trả top-1; benchmark nghiêm ngặt chặn fallback đó. PhoBERT là tùy chọn cấp
-rescorer, chưa có số đo small mới để quảng bá.
+Kaggle workflows, Streamlit, legacy `src.*`/`tools.*` wrappers and historical
+experiment runners are retired. Their source is recoverable from Git; see
+[archive](docs/archive.md). Historical reports remain in `reports/` and
+`outputs/`. They are not measurements of this deployment or evidence that a
+new fine-tuned model is better. Old reproduction commands belong to their
+recorded revision, not the current package.
 
-## Tài liệu và lịch sử
+## Development checks
 
-- [Usage](docs/usage.md), [kiến trúc](docs/architecture.md), [so sánh](docs/comparison.md)
-- [Nâng cấp](docs/upgrade.md), [migration/archive](docs/model-migration-small.md)
-- [Đối chứng base/small lịch sử](docs/phowhisper-small-evaluation.md)
-- [Benchmark](benchmarks/README.md), [training riêng](training/kaggle/README.md)
+```sh
+python -m pytest tests -q
+ruff format --check src training evaluation scripts tests benchmarks
+git diff --check
+```
 
-Unit tests kiểm tra logic, không chứng minh độ chính xác ASR. Báo cáo base giữ
-nguyên model/date/metrics, không relabel thành small.
+Ruff is pinned to `0.14.5`. It currently enforces formatting only; semantic lint
+rules are not enabled. Tests use small fixtures and mocks, not model downloads
+or real training. Artifact parity, actual ASR quality and deployment capacity
+must be verified separately before release.
 
-## Model và giấy phép
+## Licenses
 
-[PhoWhisper-small](https://huggingface.co/vinai/PhoWhisper-small): BSD-3-Clause
-theo model card. Xem điều khoản riêng của
-[GPT-2 Vietnamese](https://huggingface.co/NlpHUST/gpt2-vietnamese) và
-[PhoBERT](https://huggingface.co/vinai/phobert-base-v2).
-Repo chưa có LICENSE file; không khẳng định mã nguồn được cấp MIT.
+Review the [PhoWhisper-small model card](https://huggingface.co/vinai/PhoWhisper-small)
+and [Vietnamese GPT-2 model card](https://huggingface.co/NlpHUST/gpt2-vietnamese).
+The repository has no source LICENSE file; do not assume an MIT license.

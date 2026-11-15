@@ -13,7 +13,9 @@ from phowhisper.text.normalization import (
 )
 
 
-def corpus_error_rates(references: list[str], hypotheses: list[str]) -> dict[str, float]:
+def corpus_error_rates(
+    references: list[str], hypotheses: list[str]
+) -> dict[str, float]:
     """Trả wer/cer toàn corpus sau chuẩn hóa mặc định qua jiwer.
 
     Hai danh sách phải cùng độ dài và không rỗng, nếu không gây ValueError.
@@ -64,18 +66,22 @@ def paired_bootstrap_test(
 
     n = len(norm_refs)
     ref_lens = np.array([max(1, len(r.split())) for r in norm_refs])
-    errs_a = np.array([
-        jiwer.process_words(r, h).substitutions
-        + jiwer.process_words(r, h).deletions
-        + jiwer.process_words(r, h).insertions
-        for r, h in zip(norm_refs, norm_a)
-    ])
-    errs_b = np.array([
-        jiwer.process_words(r, h).substitutions
-        + jiwer.process_words(r, h).deletions
-        + jiwer.process_words(r, h).insertions
-        for r, h in zip(norm_refs, norm_b)
-    ])
+    errs_a = np.array(
+        [
+            jiwer.process_words(r, h).substitutions
+            + jiwer.process_words(r, h).deletions
+            + jiwer.process_words(r, h).insertions
+            for r, h in zip(norm_refs, norm_a)
+        ]
+    )
+    errs_b = np.array(
+        [
+            jiwer.process_words(r, h).substitutions
+            + jiwer.process_words(r, h).deletions
+            + jiwer.process_words(r, h).insertions
+            for r, h in zip(norm_refs, norm_b)
+        ]
+    )
 
     total_words = float(ref_lens.sum())
     base_wer_a = float(errs_a.sum()) / total_words
@@ -88,7 +94,9 @@ def paired_bootstrap_test(
     sampled_errs_b = errs_b[indices].sum(axis=1)
     sampled_lens = ref_lens[indices].sum(axis=1)
 
-    wer_diffs = ((sampled_errs_b / sampled_lens) - (sampled_errs_a / sampled_lens)) * 100.0
+    wer_diffs = (
+        (sampled_errs_b / sampled_lens) - (sampled_errs_a / sampled_lens)
+    ) * 100.0
 
     p_value = float(np.mean(wer_diffs >= 0.0))
     ci_lower = float(np.percentile(wer_diffs, 2.5))

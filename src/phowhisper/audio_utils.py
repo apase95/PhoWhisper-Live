@@ -1,8 +1,7 @@
-"""Tiền xử lý waveform và trực quan hóa âm thanh cho backend.
+"""Prepare and plot audio for the backend.
 
-Librosa đọc và đưa tệp về mono 16 kHz; soundfile ghi PCM, matplotlib tạo
-Figure. Co giãn thời gian gọi tiến trình ffmpeg ngoài qua stdin/stdout.
-Lỗi đọc, ghi và lỗi tiến trình được truyền cho bên gọi xử lý.
+Librosa loads mono 16 kHz audio; soundfile writes PCM. Matplotlib creates
+figures. Time stretching uses an ffmpeg process. Errors reach the caller.
 """
 
 import math
@@ -18,7 +17,7 @@ from matplotlib.figure import Figure
 
 
 def _build_atempo_filter(rate: float) -> str:
-    """Tách tốc độ dương thành chuỗi atempo có từng hệ số trong [0.5, 2]."""
+    """Split a positive rate into atempo factors in [0.5, 2]."""
     filters = []
     current = rate
     while current < 0.5:
@@ -31,15 +30,13 @@ def _build_atempo_filter(rate: float) -> str:
     return ",".join(filters)
 
 
-def apply_time_stretch(
-    audio: np.ndarray, rate: float, sr: int = 16_000
-) -> np.ndarray:
-    """Co giãn waveform mono bằng atempo của ffmpeg, giữ cao độ.
+def apply_time_stretch(audio: np.ndarray, rate: float, sr: int = 16_000) -> np.ndarray:
+    """Change mono audio speed with ffmpeg atempo, keeping pitch.
 
-    sr mặc định 16 kHz; rate > 1 làm nhanh, rate < 1 làm chậm. Tốc độ
-    không dương gây ValueError; gần 1 hoặc mảng rỗng trả nguyên đầu vào.
-    Nhánh xử lý giới hạn biên độ về [-1, 1], lượng tử hóa PCM 16-bit rồi
-    trả mảng float32. Cần ffmpeg trên PATH; lỗi tiến trình không bị che đi.
+    Default to 16 kHz. Rates above 1 speed up audio; rates below 1 slow it.
+    Reject nonpositive rates. Return the input for a near-1 rate or empty audio.
+    Clip to [-1, 1], convert through 16-bit PCM, and return float32 samples.
+    Require ffmpeg on PATH and let process errors reach the caller.
     """
     if rate <= 0:
         raise ValueError("Time-stretch rate must be positive")
@@ -77,9 +74,9 @@ def apply_time_stretch(
 
 
 def convert_to_16khz_mono(input_path: str, output_path: str) -> None:
-    """Đọc tệp thành mono 16 kHz và ghi PCM_16, tạo thư mục cha nếu thiếu.
+    """Write mono 16 kHz PCM_16 audio, creating parent directories as needed.
 
-    Không trả dữ liệu; tệp đầu ra có thể bị ghi đè nếu đã tồn tại.
+    Return no data. An existing output file may be overwritten.
     """
     audio, _ = librosa.load(input_path, sr=16_000, mono=True)
     output = Path(output_path)
@@ -88,10 +85,10 @@ def convert_to_16khz_mono(input_path: str, output_path: str) -> None:
 
 
 def create_logmel_spectrogram(audio_path: str) -> Figure:
-    """Trả Figure phổ 80 dải Mel với FFT 400 và bước 160 mẫu ở 16 kHz.
+    """Plot 80 Mel bands with FFT 400 and hop 160 at 16 kHz.
 
-    Công suất được đổi sang dB tương đối với cực đại. Tệp rỗng gây
-    ValueError; hàm không lưu ảnh và bên gọi quản lý vòng đời Figure.
+    Convert power to dB relative to its peak. Reject empty audio.
+    The caller must save or close the returned figure.
     """
     audio, sample_rate = librosa.load(audio_path, sr=16_000, mono=True)
     if audio.size == 0:

@@ -1,4 +1,5 @@
 """Chuẩn hóa văn bản tiếng Việt; không phụ thuộc mô hình hoặc benchmark."""
+
 import re
 import unicodedata
 
@@ -52,5 +53,7 @@ def normalize_vietnamese(text: str) -> str:
     Không chuyển số thành chữ, không bỏ dấu thanh và không hài hòa dấu.
     """
     text = unicodedata.normalize("NFC", text).casefold()
-    text = "".join(" " if unicodedata.category(char).startswith("P") else char for char in text)
+    text = "".join(
+        " " if unicodedata.category(char).startswith("P") else char for char in text
+    )
     return re.sub(r"\s+", " ", text).strip()

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import torch
 
+
 def digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -50,11 +51,15 @@ def weight_filename(files):
     for name in ("model.safetensors", "pytorch_model.bin"):
         if name in files:
             return name
-    raise ValueError("No supported unsharded weights: supply a merged .bin or .safetensors and config locally; sharded checkpoints are unsupported")
+    raise ValueError(
+        "No supported unsharded weights: supply a merged .bin or .safetensors and config locally; sharded checkpoints are unsupported"
+    )
 
 
 def acquire(model_id, revision, root, overwrite=False):
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", model_id) or any(p in (".", "..") for p in model_id.split("/")):
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", model_id) or any(
+        p in (".", "..") for p in model_id.split("/")
+    ):
         raise ValueError("Expected Hub model ID owner/name")
     metadata = hub_metadata(model_id, revision)
     sha = metadata["sha"]
@@ -69,18 +74,32 @@ def acquire(model_id, revision, root, overwrite=False):
     if any(directory.iterdir()):
         try:
             cached = json.loads(record.read_text())
-            valid = all(cached.get(k) == v for k, v in identity.items()) and cached["source_sha256"] == digest(source) and cached["config_sha256"] == digest(config)
+            valid = (
+                all(cached.get(k) == v for k, v in identity.items())
+                and cached["source_sha256"] == digest(source)
+                and cached["config_sha256"] == digest(config)
+            )
         except (OSError, ValueError, KeyError):
             valid = False
         if valid:
             return source, config, {**cached, "requested_revision": revision}
         # Never repair a nonempty ambiguous cache, even with --overwrite.
-        raise ValueError(f"Unverified or mismatching cache: {directory}; use a fresh --cache-dir")
+        raise ValueError(
+            f"Unverified or mismatching cache: {directory}; use a fresh --cache-dir"
+        )
     with tempfile.TemporaryDirectory(dir=directory) as staging:
         staging = Path(staging)
         for name in (filename, "config.json"):
-            download(f"https://huggingface.co/{model_id}/resolve/{sha}/{name}", staging / name)
-        provenance = {**identity, "requested_revision": revision, "source_sha256": digest(staging / filename), "config_sha256": digest(staging / "config.json")}
+            download(
+                f"https://huggingface.co/{model_id}/resolve/{sha}/{name}",
+                staging / name,
+            )
+        provenance = {
+            **identity,
+            "requested_revision": revision,
+            "source_sha256": digest(staging / filename),
+            "config_sha256": digest(staging / "config.json"),
+        }
         created = []
         try:
             for name in (filename, "config.json"):
@@ -163,18 +182,34 @@ def validate_state(dimensions, state):
     model.load_state_dict(state, strict=True, assign=True)
 
 
-def convert(source: Path, config_path: Path, output: Path, *, provenance=None, overwrite=False) -> None:
+def convert(
+    source: Path, config_path: Path, output: Path, *, provenance=None, overwrite=False
+) -> None:
     metadata_path = sidecar(output)
     if not overwrite and (output.exists() or metadata_path.exists()):
         if provenance and output.is_file() and metadata_path.is_file():
             cached = json.loads(metadata_path.read_text())
-            if (all(cached.get(k) == provenance.get(k) for k in ("origin", "model_id", "resolved_revision", "source_sha256", "config_sha256"))
-                    and cached.get("native_sha256") == digest(output)
-                    and cached.get("source_sha256") == digest(source)
-                    and cached.get("config_sha256") == digest(config_path)):
+            if (
+                all(
+                    cached.get(k) == provenance.get(k)
+                    for k in (
+                        "origin",
+                        "model_id",
+                        "resolved_revision",
+                        "source_sha256",
+                        "config_sha256",
+                    )
+                )
+                and cached.get("native_sha256") == digest(output)
+                and cached.get("source_sha256") == digest(source)
+                and cached.get("config_sha256") == digest(config_path)
+            ):
                 return
         raise FileExistsError(f"Refusing existing output/provenance: {output}")
-    if output.resolve() in (source.resolve(), config_path.resolve()) or metadata_path.resolve() in (source.resolve(), config_path.resolve()):
+    if output.resolve() in (
+        source.resolve(),
+        config_path.resolve(),
+    ) or metadata_path.resolve() in (source.resolve(), config_path.resolve()):
         raise ValueError("Output must not replace input files")
     config = json.loads(config_path.read_text(encoding="utf-8"))
     source_state = load_state_dict(source)
@@ -193,10 +228,14 @@ def convert(source: Path, config_path: Path, output: Path, *, provenance=None, o
         temp = Path(stream.name)
     try:
         torch.save({"dims": dimensions, "model_state_dict": model_state}, temp)
-        record = {**(provenance or {"origin": "local/unverified"}),
-                  "source_sha256": digest(source), "config_sha256": digest(config_path),
-                  "native_sha256": digest(temp), "dimensions": dimensions,
-                  "timestamp": datetime.now(timezone.utc).isoformat()}
+        record = {
+            **(provenance or {"origin": "local/unverified"}),
+            "source_sha256": digest(source),
+            "config_sha256": digest(config_path),
+            "native_sha256": digest(temp),
+            "dimensions": dimensions,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
         publish(temp, output, overwrite)
         try:
             atomic_json(metadata_path, record, overwrite)
@@ -224,11 +263,21 @@ def main() -> None:
     if args.download:
         if args.source or args.config:
             parser.error("--download cannot be combined with local --source/--config")
-        args.source, args.config, provenance = acquire(args.model_id, args.revision, args.cache_dir)
+        args.source, args.config, provenance = acquire(
+            args.model_id, args.revision, args.cache_dir
+        )
         args.output = args.output or args.source.parent / "native.pt"
     elif not (args.source and args.config and args.output):
-        parser.error("Local conversion requires explicit --source, --config and --output; model ID does not authenticate local files")
-    convert(args.source, args.config, args.output, provenance=provenance, overwrite=args.overwrite)
+        parser.error(
+            "Local conversion requires explicit --source, --config and --output; model ID does not authenticate local files"
+        )
+    convert(
+        args.source,
+        args.config,
+        args.output,
+        provenance=provenance,
+        overwrite=args.overwrite,
+    )
 
 
 if __name__ == "__main__":

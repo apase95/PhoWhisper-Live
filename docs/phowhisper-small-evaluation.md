@@ -1,5 +1,8 @@
 # Official base / small evaluation (no rescoring)
 
+> Historical evaluation at revision `a04fc72`. Retired source/config paths can be
+> recovered through [the archive](archive.md); the results below are unchanged.
+
 > **Current status 2026-11-10:** user promoted official small after qualitative
 > review and additional public-mode measurements. Default is now
 > `models/phowhisper-small.pt`; see [archive/rollback](model-migration-small.md).

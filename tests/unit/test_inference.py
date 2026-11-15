@@ -1,7 +1,8 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from src import inference
+from phowhisper import pipeline as inference
+from phowhisper.artifacts import SMALL_DIMS
 
 
 class InferenceTests(unittest.TestCase):
@@ -12,16 +13,17 @@ class InferenceTests(unittest.TestCase):
     def tearDown(self):
         inference.get_model.cache_clear()
 
-    @patch("src.inference.whisper.load_model")
-    @patch("src.inference.Path.is_file", return_value=True)
+    @patch("phowhisper.pipeline.whisper.load_model")
+    @patch("phowhisper.pipeline.Path.is_file", return_value=True)
     def test_model_is_loaded_once(self, _is_file, load_model):
+        load_model.return_value.dims = dict(SMALL_DIMS)
         first = inference.get_model()
         second = inference.get_model()
         self.assertIs(first, second)
         load_model.assert_called_once()
 
-    @patch("src.inference.torch.cuda.is_available", return_value=False)
-    @patch("src.inference.get_model")
+    @patch("phowhisper.pipeline.torch.cuda.is_available", return_value=False)
+    @patch("phowhisper.pipeline.get_model")
     def test_transcribe_uses_vietnamese_and_cpu_precision(self, get_model, _cuda):
         get_model.return_value = Mock()
         get_model.return_value.transcribe.return_value = {"text": " xin chào "}
@@ -36,10 +38,10 @@ class InferenceTests(unittest.TestCase):
             condition_on_previous_text=False,
         )
 
-    @patch("src.audio_utils.apply_time_stretch")
-    @patch("src.inference.whisper.load_audio")
-    @patch("src.inference.torch.cuda.is_available", return_value=False)
-    @patch("src.inference.get_model")
+    @patch("phowhisper.audio_utils.apply_time_stretch")
+    @patch("phowhisper.pipeline.whisper.load_audio")
+    @patch("phowhisper.pipeline.torch.cuda.is_available", return_value=False)
+    @patch("phowhisper.pipeline.get_model")
     def test_transcribe_with_time_stretch_rate(
         self, get_model, _cuda, load_audio, apply_time_stretch
     ):
@@ -64,8 +66,8 @@ class InferenceTests(unittest.TestCase):
             condition_on_previous_text=False,
         )
 
-    @patch("src.rescorer.rescore_audio", return_value="xin chào rescored")
-    @patch("src.inference.get_model")
+    @patch("phowhisper.rescorer.rescore_audio", return_value="xin chào rescored")
+    @patch("phowhisper.pipeline.get_model")
     def test_transcribe_with_rescore_enabled(self, get_model, rescore_audio):
         get_model.return_value = Mock()
         result = inference.transcribe("sample.wav", rescore=True, beam_size=5)

@@ -1,8 +1,7 @@
-"""API và CLI suy luận PhoWhisper từ checkpoint native trên máy cục bộ.
+"""Run Vietnamese speech recognition from a local native checkpoint.
 
-Luồng xử lý chọn checkpoint, tùy chọn chỉnh tốc độ rồi nhận dạng tiếng Việt.
-LM chỉ được import khi yêu cầu rescoring; nhánh mặc định dùng transcribe
-của Whisper, không hậu xử lý hài hòa dấu thanh cho transcript đầu ra.
+Load LM code only for rescoring. Fast mode uses Whisper transcribe.
+Return the selected text without changing its tone marks.
 """
 
 import argparse
@@ -16,15 +15,19 @@ import torch
 import whisper
 
 DEFAULT_MODEL_PATH = Path("models/phowhisper-small.pt")
+
+
 def model_path() -> Path:
-    """Lấy PHOWHISPER_MODEL_PATH hoặc models/phowhisper-small.pt theo cwd."""
+    """Use the environment override or the default path relative to cwd."""
     return Path(os.environ.get("PHOWHISPER_MODEL_PATH", DEFAULT_MODEL_PATH))
+
+
 @lru_cache(maxsize=1)
 def get_model():
-    """Nạp và cache một mô hình trên CUDA nếu có, nếu không dùng CPU.
+    """Cache one model on CPU by default; PHOWHISPER_DEVICE can select CUDA.
 
-    Checkpoint thiếu gây FileNotFoundError kèm gợi ý chuyển đổi. Cache
-    không tự nạp lại khi biến môi trường hoặc nội dung tệp thay đổi.
+    Raise FileNotFoundError with conversion advice for a missing checkpoint.
+    Environment or file changes do not clear the cache.
     """
     path = model_path()
     if not path.is_file():
@@ -33,12 +36,21 @@ def get_model():
             "Hãy chuyển đổi bằng scripts/convert/convert_phowhisper.py hoặc "
             "kích hoạt bản small đã xác minh bằng scripts/models/activate_small.py."
         )
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    return whisper.load_model(str(path), device=device)
+    from phowhisper.artifacts import verify_small_dims
+
+    device = os.environ.get("PHOWHISPER_DEVICE", "cpu")
+    if device not in {"cpu", "cuda"}:
+        raise ValueError("PHOWHISPER_DEVICE must be cpu or cuda")
+    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
+    verify_small_dims(checkpoint["dims"])
+    del checkpoint
+    model = whisper.load_model(str(path), device=device)
+    verify_small_dims(model.dims)
+    return model
 
 
 def transcribe(
-    audio_path: str,
+    audio_path: str | np.ndarray,
     time_stretch_rate: float = 1.0,
     rescore: bool = False,
     beam_size: int = 5,
@@ -46,17 +58,16 @@ def transcribe(
     condition_on_previous_text: bool = False,
     previous_text: str | None = None,
 ) -> str:
-    """Nhận đường dẫn âm thanh và trả transcript đã bỏ khoảng trắng hai đầu.
+    """Return a transcript with leading and trailing whitespace removed.
 
-    Mặc định rate=1 giữ nguyên tốc độ và rescore=False.
-    Cả hai mode mặc định condition_on_previous_text=False.
-    previous_text chỉ dùng cho prompt rescoring khi bật condition_on_previous_text;
-    không tự chia tệp dài.
-    beam_size=5 và ngưỡng -0.020 được chuyển sang rescorer; None tắt gate.
-    Chỉnh tốc độ cần ffmpeg và tải waveform trước khi suy luận. FP16 chỉ
-    bật khi CUDA khả dụng; lỗi tải âm thanh/mô hình và giải mã truyền ra ngoài.
+    Keep the original speed and disable rescoring and previous-text context
+    by default. Use previous_text only for a rescore prompt when context is on.
+    Rescoring reads only the first window; it does not split long files.
+    Pass beam_size and confidence_threshold to the rescorer; None disables
+    the gate. Speed changes need ffmpeg. Enable FP16 only with CUDA.
+    Audio, model loading, and decoding errors reach the caller.
     """
-    use_fp16 = torch.cuda.is_available()
+    use_fp16 = str(get_model().device).startswith("cuda")
     audio_input: str | np.ndarray = audio_path
     if not math.isclose(time_stretch_rate, 1.0, rel_tol=1e-5):
         from phowhisper.audio_utils import apply_time_stretch
@@ -64,13 +75,14 @@ def transcribe(
         audio = whisper.load_audio(audio_path)
         audio_input = apply_time_stretch(audio, time_stretch_rate)
 
-    # Tách nhánh LM để chế độ mặc định không phải nạp phụ thuộc rescoring.
+    # Keep optional LM dependencies out of fast mode.
     if rescore:
         from phowhisper.rescorer import rescore_audio
 
         prompt_options = (
-            {'previous_text': previous_text}
-            if condition_on_previous_text and previous_text is not None else {}
+            {"previous_text": previous_text}
+            if condition_on_previous_text and previous_text is not None
+            else {}
         )
         return rescore_audio(
             audio_input=audio_input,
@@ -92,12 +104,13 @@ def transcribe(
 
 
 def main() -> None:
-    """Đọc CLI, kiểm tra đường dẫn tồn tại và in transcript ra stdout.
+    """Check the CLI audio path and print the transcript.
 
-    Giá trị ngưỡng nhỏ hơn -100 được đổi thành None để tắt gate; quy ước
-    này chỉ áp dụng tại CLI, không áp dụng trực tiếp trong API transcribe.
+    Thresholds below -100 disable the gate in this CLI, not in the API.
     """
-    parser = argparse.ArgumentParser(description="PhoWhisper + GPT-2: Vietnamese Speech-to-Text")
+    parser = argparse.ArgumentParser(
+        description="PhoWhisper + GPT-2: Vietnamese Speech-to-Text"
+    )
     parser.add_argument("--audio", required=True, help="Path to input audio file")
     parser.add_argument(
         "--time-stretch-rate",
