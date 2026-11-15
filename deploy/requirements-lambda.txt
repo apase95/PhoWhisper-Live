@@ -1,0 +1,5 @@
+# Direct runtime pins, CPU wheels only. Transitive resolution is not a full lock.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+numpy==2.2.6
+openai-whisper==20250625

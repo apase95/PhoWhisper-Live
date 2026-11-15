@@ -1,0 +1,13 @@
+**
+!deploy/
+!deploy/Dockerfile
+!deploy/requirements-lambda.txt
+!deploy/artifacts/
+!deploy/artifacts/phowhisper-small.pt
+!deploy/artifacts/phowhisper-small.pt.sha256
+!src/
+!src/phowhisper/
+!src/phowhisper/__init__.py
+!src/phowhisper/artifacts.py
+!src/phowhisper/pipeline.py
+!src/phowhisper/lambda_handler.py

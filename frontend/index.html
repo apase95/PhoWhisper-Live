@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>PhoWhisper transcription</title>
+<h1>Vietnamese transcription</h1>
+<p>Upload mono 16 kHz 16-bit PCM WAV, at most 30 seconds. Audio is sent to the configured service. No authentication is provided by this page.</p>
+<label>Function URL <input id="endpoint" type="url" placeholder="https://example.lambda-url.region.on.aws/"></label>
+<label>WAV audio <input id="audio" type="file" accept=".wav,audio/wav"></label>
+<button id="submit">Transcribe</button><pre id="result" role="status"></pre>
+<script src="app.js"></script></html>
