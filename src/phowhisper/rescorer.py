@@ -132,6 +132,17 @@ def get_lm_model(model_name: str = DEFAULT_LM_MODEL) -> tuple[Any, Any]:
     return model, tokenizer
 
 
+def previous_prompt(text, model):
+    """Tail of accepted previous text, within Whisper's half-context prompt budget."""
+    if not text or not text.strip():
+        return None
+    tokenizer = whisper.tokenizer.get_tokenizer(
+        model.is_multilingual, num_languages=model.num_languages,
+        language='vi', task='transcribe')
+    budget = max(0, model.dims.n_text_ctx // 2 - 1)
+    return tokenizer.encode(' ' + text.strip())[-budget:] if budget else None
+
+
 def rescore_audio(
     audio_input: str | Path | np.ndarray,
     whisper_model: whisper.Whisper,
@@ -141,6 +152,7 @@ def rescore_audio(
     beta: float | None = None,
     gamma: float | None = None,
     confidence_threshold: float | None = DEFAULT_CONFIDENCE_THRESHOLD,
+    previous_text: str | None = None,
 ) -> str:
     """Trả văn bản ứng viên được chọn từ một cửa sổ âm thanh.
 
@@ -172,6 +184,7 @@ def rescore_audio(
         beam_size=beam_size,
         without_timestamps=True,
         fp16=use_fp16,
+        prompt=previous_prompt(previous_text, whisper_model),
     )
     task = NBestDecodingTask(whisper_model, options)
 

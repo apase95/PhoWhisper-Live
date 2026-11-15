@@ -71,7 +71,7 @@ def compare(left, right):
     return dict(wer=None, cer=None, correctness='Unknown: no reference; transcript differences do not prove correctness')
 
 
-def worker(mode, output, audio, checkpoint):
+def worker(mode, output, audio, checkpoint, context=None):
     from benchmarks.runners import compare_vietmed_modes as shared
     name = 'small-fast' if mode == 'fast' else 'small-rescoring'
     report_path = output/(name+'.summary.json')
@@ -91,6 +91,11 @@ def worker(mode, output, audio, checkpoint):
         if str(audio.resolve()) != manifest['audio_path']:
             raise ValueError('Worker input differs from manifest')
         segments = manifest['segments']
+        if context is not None and mode == 'fast':
+            segments = [dict(audio_path=str(audio.resolve()), sha256=sha(audio),
+                frames=manifest['decoded_samples'], start_sample=0,
+                end_sample=manifest['decoded_samples'], start_seconds=0,
+                end_seconds=manifest['decoded_seconds'])]
         if not torch.cuda.is_available():
             raise RuntimeError('CUDA required')
         random.seed(42); np.random.seed(42); torch.manual_seed(42)
@@ -138,18 +143,30 @@ def worker(mode, output, audio, checkpoint):
                 stack.enter_context(patch.object(rescorer.NBestDecodingTask, 'run_nbest', observe))
                 stack.enter_context(patch.object(rescorer, 'get_lm_model', lm))
             report['load_peaks'] = peaks()
+            previous = ''
+            report['context'] = context
+            report['protocol'] = 'native full-file fast' if context is not None and mode == 'fast' else 'sequential fixed 28s chunks'
             def transcribe(row):
                 if sha(row['audio_path']) != row['sha256']:
                     raise ValueError('Segment mutation')
                 diagnostic.reset()
-                text = pipeline.transcribe(row['audio_path'], rescore=mode == 'rescore', beam_size=5, confidence_threshold=-.020)
+                options = {} if context is None else dict(condition_on_previous_text=context,
+                    previous_text=previous if context and mode == 'rescore' else None)
+                text = pipeline.transcribe(row['audio_path'], rescore=mode == 'rescore', beam_size=5, confidence_threshold=-.020, **options)
                 return text, diagnostic.finish(text) if mode == 'rescore' else {}
             _, report['warmup_seconds'] = timed(lambda: transcribe(segments[0]))
-            report['warmup'] = 'First chunk duplicated once, excluded from transcript and measured inference'
+            report['warmup'] = 'First measured input duplicated once (full file for native fast, otherwise first chunk); excluded, context reset'
             torch.cuda.reset_peak_memory_stats()
             for segment in segments:
                 (text, details), elapsed = timed(lambda: transcribe(segment))
                 rows.append(dict(segment, hypothesis=text, diagnostics=details, inference_seconds=elapsed))
+                if context and mode == 'rescore' and text.strip():
+                    # Keep only the accepted transcript tail, not rejected N-best candidates.
+                    from phowhisper.rescorer import previous_prompt
+                    model = pipeline.get_model()
+                    tokenizer = __import__('whisper').tokenizer.get_tokenizer(model.is_multilingual,
+                        num_languages=model.num_languages, language='vi', task='transcribe')
+                    previous = tokenizer.decode(previous_prompt(previous + ' ' + text, model) or [])
                 save(output/(name+'.segments.json'), rows)
             compare(segments, rows)
             report['inference_peaks_including_resident_weights'] = peaks()

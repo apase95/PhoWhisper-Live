@@ -43,10 +43,15 @@ def transcribe(
     rescore: bool = False,
     beam_size: int = 5,
     confidence_threshold: float | None = -0.020,
+    condition_on_previous_text: bool = False,
+    previous_text: str | None = None,
 ) -> str:
     """Nhận đường dẫn âm thanh và trả transcript đã bỏ khoảng trắng hai đầu.
 
-    Mặc định rate=1 giữ nguyên tốc độ và rescore=False. Khi bật rescoring,
+    Mặc định rate=1 giữ nguyên tốc độ và rescore=False.
+    Cả hai mode mặc định condition_on_previous_text=False.
+    previous_text chỉ dùng cho prompt rescoring khi bật condition_on_previous_text;
+    không tự chia tệp dài.
     beam_size=5 và ngưỡng -0.020 được chuyển sang rescorer; None tắt gate.
     Chỉnh tốc độ cần ffmpeg và tải waveform trước khi suy luận. FP16 chỉ
     bật khi CUDA khả dụng; lỗi tải âm thanh/mô hình và giải mã truyền ra ngoài.
@@ -63,11 +68,16 @@ def transcribe(
     if rescore:
         from phowhisper.rescorer import rescore_audio
 
+        prompt_options = (
+            {'previous_text': previous_text}
+            if condition_on_previous_text and previous_text is not None else {}
+        )
         return rescore_audio(
             audio_input=audio_input,
             whisper_model=get_model(),
             beam_size=beam_size,
             confidence_threshold=confidence_threshold,
+            **prompt_options,
         )
 
     result = get_model().transcribe(
@@ -76,7 +86,7 @@ def transcribe(
         task="transcribe",
         fp16=use_fp16,
         without_timestamps=True,
-        condition_on_previous_text=False,
+        condition_on_previous_text=condition_on_previous_text,
     )
     return result["text"].strip()
 
