@@ -11,6 +11,7 @@ dependencies = ["faster-whisper==1.2.1", "ctranslate2==4.9.0", "av==16.1.0", "nu
 
 [project.optional-dependencies]
 audio = ["librosa>=0.10", "matplotlib>=3.8", "soundfile>=0.12"]
+web = ["gradio==5.49.1", "librosa>=0.10", "matplotlib>=3.8", "soundfile>=0.12"]
 conversion = ["torch>=2.2", "openai-whisper>=20240930", "safetensors>=0.4"]
 # Optional file-based long-form runtime; bundled Silero ONNX VAD, no Hub download.
 longform = ["faster-whisper==1.2.1", "av==16.1.0"]
@@ -22,17 +23,19 @@ dev = ["ruff==0.14.5", "pytest==9.0.1"]
 
 [project.scripts]
 phowhisper = "phowhisper.cli:main"
+phowhisper-app = "app.web.cli:main"
 phowhisper-longform = "phowhisper.longform_cli:main"
 phowhisper-evaluate = "evaluation.quality:main"
 phowhisper-train = "training.local.train:main"
 
 [tool.setuptools]
-packages = ["phowhisper", "phowhisper.text", "evaluation", "training", "training.local"]
+packages = ["phowhisper", "phowhisper.text", "evaluation", "training", "training.local", "app", "app.web"]
 
 [tool.setuptools.package-dir]
 phowhisper = "src/phowhisper"
 evaluation = "evaluation"
 training = "training"
+app = "app"
 
 [tool.pytest.ini_options]
 pythonpath = [".", "src"]
