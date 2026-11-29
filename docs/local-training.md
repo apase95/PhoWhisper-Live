@@ -1,5 +1,9 @@
 # Offline small-only training
 
+For decoder-only LoRA, feature caching, dev-WER selection and a Kaggle notebook,
+see [Kaggle LoRA training](kaggle-training.md). The trainer below remains FP32
+full fine-tuning, not LoRA.
+
 Run from the repository root. Training is a development workflow, not part of
 the Lambda runtime. Use Python 3.11–3.12 and install PyTorch for your hardware,
 `transformers==4.57.6`, `accelerate>=1.2,<2`, `numpy`, `soundfile` and `jiwer==4.0.0`

@@ -26,6 +26,8 @@ def load_manifest(path):
         if not audio.is_file():
             raise ValueError(f"Audio file missing: {audio}")
         checksum = digest(audio)
+        if row.get("sha256") is not None and row["sha256"] != checksum:
+            raise ValueError(f"Audio checksum mismatch: {audio}")
         if row["id"] in ids or str(audio) in paths or checksum in hashes:
             raise ValueError("Duplicate manifest identity/audio")
         ids.add(row["id"])
