@@ -1,10 +1,10 @@
 # PhoWhisper-small
 
-Vietnamese speech recognition with **PhoWhisper-small** and optional local GPT-2
-rescoring. Train, validate and test on your own machine. Deploy only inference
-code in an AWS Lambda CPU container.
+Vietnamese speech recognition with **PhoWhisper-small on CTranslate2 (CT2)**.
+Native Whisper inference and native/GPT-2 rescoring are temporarily disabled;
+there is no native fallback. Training/conversion remain offline tools.
 
-The runtime uses OpenAI Whisper Python/PyTorch, not faster-whisper or GGML.
+The runtime uses faster-whisper/CTranslate2 only; GGML is not used.
 The upstream starting model is `vinai/PhoWhisper-small`, revision
 `a86b604c346caf7148c37512eafe783a16420adb`. Architecture checks verify the small
 shape, not the origin or quality of its weights.
@@ -12,36 +12,32 @@ shape, not the origin or quality of its weights.
 ## Install
 
 Use a separate Python environment. Python 3.12 is the deployment target.
-Install the PyTorch build for your hardware first; the Lambda image uses CPU.
+PyAV handles file decoding; CT2 GPU inference needs compatible CUDA/cuDNN libraries.
 
 ```sh
-pip install -e '.[conversion,dev]'
-# Local training and final test evaluation:
-pip install -e '.[training]'
-# Optional GPT-2 rescoring:
-pip install -e '.[rescore]'
+pip install -e '.[dev]'
+# Only for offline training/conversion:
+pip install -e '.[training,ct2-conversion]'
 ```
 
-FFmpeg is needed for CLI audio-file decoding. The Lambda boundary accepts only
-PCM WAV and converts it to a waveform without calling FFmpeg.
+The Lambda boundary accepts only PCM WAV. PyTorch/OpenAI Whisper are no longer
+runtime dependencies; optional historical conversion/rescore tools may use them.
 Model weights and datasets are not included in this package.
 
 ## Prepare a model
 
-Provision approved model files before inference. For the upstream checkpoint,
-this explicit preparation command downloads and converts a pinned revision:
+Provision an approved local CT2 artifact before inference. Convert a local HF
+snapshot explicitly; inference never downloads weights:
 
 ```sh
-python -m scripts.convert.convert_phowhisper --download \
-  --model-id vinai/PhoWhisper-small \
-  --revision a86b604c346caf7148c37512eafe783a16420adb \
-  --output models/phowhisper-small.pt
+python -m scripts.convert.convert_ct2 --source /approved/hf-small \
+  --output /models/ct2-small --quantization float32
+export PHOWHISPER_CT2_MODEL_PATH=/models/ct2-small
 ```
 
-For a local fine-tuned snapshot, use the converter's local input options:
-`python -m scripts.convert.convert_phowhisper --help`.
-Keep source hashes and conversion provenance. Never rename HF weights to `.pt`.
-Inference does not download model files.
+Keep source hashes and `conversion.json`. The repository's default local path is
+`models/official/ct2-preparation-20261116/ct2-small-fp32`, already provisioned on
+this workstation. `PHOWHISPER_MODEL_PATH` and native `.pt` files are not used.
 
 ## Transcribe
 
@@ -56,12 +52,40 @@ text = transcribe("audio.wav")
 ```
 
 - CPU is the default. Set `PHOWHISPER_DEVICE=cuda` explicitly for a local GPU.
-- Set `PHOWHISPER_MODEL_PATH` to override `models/phowhisper-small.pt`.
-- A worker caches its model. Restart it after changing artifacts or configuration.
-- GPT-2 is off by default. To use it, provision a complete local GPT-2 snapshot,
-  set `PHOWHISPER_GPT2_PATH`, and use `--rescore` or `rescore=True`.
-- Rescoring reads only the first 30-second window. It does not segment long audio
-  and does not guarantee better accuracy. Use it only with prepared short clips.
+- Set `PHOWHISPER_CT2_MODEL_PATH` to an approved local CT2 directory.
+- Compute type defaults to CPU INT8 or CUDA FP16; override with
+  `PHOWHISPER_COMPUTE_TYPE` when supported.
+- A worker caches its CT2 backend. Restart after changing artifact contents.
+- `rescore=True` and native long-form backends are rejected, not silently ignored.
+- The ordinary API is CT2 public-style text-only; use long-form for VAD/chunks.
+
+## Optional long-form inference
+
+VAD and chunking are included in the CT2 runtime:
+
+```sh
+phowhisper-longform --audio recording.wav --output transcript.json
+```
+
+This file-based pipeline adds bundled Silero VAD and bounded chunks. CT2 decodes
+text-only with temperature fallback; timestamps are **original-file chunk
+intervals**, explicitly `timestamp_source="chunk"`, not aligned words/subtitles.
+`--context` remains opt-in. Native/GPT-2 retry is disabled. Use
+`--ct2-model /models/ct2-small` to override the environment path.
+See [setup, conversion, limitations and checks](docs/longform.md), and the
+[dataset shortlist](docs/longform-datasets.md) (no datasets downloaded).
+[VietMed100 GPU measurements](reports/ct2-vietmed100-20261116.md) cover short-clip
+CT2/native speed and quality, not long-form validation or guaranteed conversion
+parity. VAD chunking is not exposed by the Lambda handler or local browser UI.
+
+## Optional local browser UI
+
+Install `pip install -e '.[web]'`, then run `phowhisper-app` or `python -m app`.
+The restored Gradio UI supports WAV upload/microphone recording, a spectrogram,
+CT2 transcription with the native/GPT-2 control disabled. It binds only to `127.0.0.1`
+and never creates a public share link. See [local app](docs/local-app.md) for
+environment setup, local snapshots and privacy.
+This is separate from the static `frontend/` and is excluded from the Lambda image.
 
 ## Local train, validation and test
 
@@ -92,7 +116,7 @@ WER/CER; it does not run inference or measure latency.
 ## Production boundary
 
 The repository includes a Lambda Function URL handler, CPU Dockerfile and a
-small static frontend. The default image contains no training code or GPT-2.
+small static frontend. The default image uses CT2 CPU and contains no native Whisper, training code or GPT-2.
 Supply approved model artifacts before building it.
 
 The current API accepts base64 mono 16-bit PCM WAV at 16 kHz, up to 30 seconds.
@@ -113,13 +137,15 @@ evaluation/      Transcript-pair WER/CER
 scripts/         Data preparation, conversion and model activation
 deploy/          CPU Lambda image and dependency pins
 frontend/        Static browser UI
+app/             Optional local Gradio UI (web extra)
 tests/           Supported unit and integration checks
 benchmarks/      Retained metric helpers, manifests and annotations
 docs/            Current guides and archive index
 ```
 
-Kaggle workflows, Streamlit, legacy `src.*`/`tools.*` wrappers and historical
-experiment runners are retired. Their source is recoverable from Git; see
+For the current LoRA pilot, see [Kaggle training](docs/kaggle-training.md).
+Legacy Kaggle workflows, `src.*`/`tools.*` wrappers and historical experiment
+runners are retired. Their source is recoverable from Git; see
 [archive](docs/archive.md). Historical reports remain in `reports/` and
 `outputs/`. They are not measurements of this deployment or evidence that a
 new fine-tuned model is better. Old reproduction commands belong to their
