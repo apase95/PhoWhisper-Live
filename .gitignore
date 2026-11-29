@@ -5,6 +5,8 @@ __pycache__/
 data/raw/
 data/benchmark/
 outputs/benchmarks/
+outputs/kaggle/
+outputs/research/
 models/*.pt
 models/*.safetensors
 models/*.bin
@@ -15,6 +17,7 @@ models/*.provenance.json
 .opencode
 .opencode/*
 .openarms/*
+/.pi/
 
 # OpenArms runtime logs
 .openarms/logs/
@@ -22,6 +25,7 @@ models/*.provenance.json
 
 # Local development caches and build products
 .venv-benchmark/
+.venv-ct2-benchmark/
 .ruff_cache/
 build/
 dist/

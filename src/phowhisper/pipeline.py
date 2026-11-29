@@ -1,157 +1,102 @@
-"""Run Vietnamese speech recognition from a local native checkpoint.
+"""CT2-only local inference. Native Whisper and native/GPT-2 retry are disabled."""
 
-Load LM code only for rescoring. Fast mode uses Whisper transcribe.
-Return the selected text without changing its tone marks.
-"""
-
-import argparse
+from functools import lru_cache
 import math
 import os
-from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-import torch
-import whisper
 
-DEFAULT_MODEL_PATH = Path("models/phowhisper-small.pt")
+DEFAULT_MODEL_PATH = Path("models/official/ct2-preparation-20261116/ct2-small-fp32")
+TEMPERATURES = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 
 
-def model_path() -> Path:
-    """Use the environment override or the default path relative to cwd."""
-    return Path(os.environ.get("PHOWHISPER_MODEL_PATH", DEFAULT_MODEL_PATH))
+def model_path():
+    """CT2 directory, never a native .pt checkpoint or remote model ID."""
+    return Path(os.environ.get("PHOWHISPER_CT2_MODEL_PATH", DEFAULT_MODEL_PATH))
+
+
+def runtime_options(device=None, compute_type=None):
+    device = device or os.environ.get("PHOWHISPER_DEVICE", "cpu")
+    if device not in {"cpu", "cuda"}:
+        raise ValueError("PHOWHISPER_DEVICE must be cpu or cuda")
+    compute_type = compute_type or os.environ.get(
+        "PHOWHISPER_COMPUTE_TYPE", "float16" if device == "cuda" else "int8"
+    )
+    if compute_type not in {"int8", "float16", "float32", "int8_float16"}:
+        raise ValueError("Unsupported CT2 compute type")
+    return device, compute_type
 
 
 @lru_cache(maxsize=1)
+def get_backend(path, device, compute_type):
+    """Reuse one CT2 backend per worker; no native fallback or downloads."""
+    from phowhisper.longform import FasterWhisperBackend
+
+    return FasterWhisperBackend(path, device=device, compute_type=compute_type)
+
+
 def get_model():
-    """Cache one model on CPU by default; PHOWHISPER_DEVICE can select CUDA.
-
-    Raise FileNotFoundError with conversion advice for a missing checkpoint.
-    Environment or file changes do not clear the cache.
-    """
-    path = model_path()
-    if not path.is_file():
-        raise FileNotFoundError(
-            f"Không tìm thấy checkpoint {path}. "
-            "Hãy chuyển đổi bằng scripts/convert/convert_phowhisper.py hoặc "
-            "kích hoạt bản small đã xác minh bằng scripts/models/activate_small.py."
-        )
-    from phowhisper.artifacts import verify_small_dims
-
-    device = os.environ.get("PHOWHISPER_DEVICE", "cpu")
-    if device not in {"cpu", "cuda"}:
-        raise ValueError("PHOWHISPER_DEVICE must be cpu or cuda")
-    checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-    verify_small_dims(checkpoint["dims"])
-    del checkpoint
-    model = whisper.load_model(str(path), device=device)
-    verify_small_dims(model.dims)
-    return model
+    device, compute_type = runtime_options()
+    return get_backend(str(model_path().resolve()), device, compute_type).model
 
 
 def transcribe(
-    audio_path: str | np.ndarray,
-    time_stretch_rate: float = 1.0,
-    rescore: bool = False,
-    beam_size: int = 5,
-    confidence_threshold: float | None = -0.020,
-    condition_on_previous_text: bool = False,
-    previous_text: str | None = None,
-) -> str:
-    """Return a transcript with leading and trailing whitespace removed.
+    audio_path,
+    time_stretch_rate=1.0,
+    rescore=False,
+    beam_size=1,
+    confidence_threshold=None,
+    condition_on_previous_text=False,
+    previous_text=None,
+):
+    """CT2 public-style text. Use transcribe_longform for VAD/chunk intervals.
 
-    Keep the original speed and disable rescoring and previous-text context
-    by default. Use previous_text only for a rescore prompt when context is on.
-    Rescoring reads only the first window; it does not split long files.
-    Pass beam_size and confidence_threshold to the rescorer; None disables
-    the gate. Speed changes need ffmpeg. Enable FP16 only with CUDA.
-    Audio, model loading, and decoding errors reach the caller.
+    Old rescoring parameters remain only to reject unsupported native requests.
+    Waveforms must already be finite mono floats at 16 kHz in [-1,1].
     """
-    use_fp16 = str(get_model().device).startswith("cuda")
-    audio_input: str | np.ndarray = audio_path
-    if not math.isclose(time_stretch_rate, 1.0, rel_tol=1e-5):
-        from phowhisper.audio_utils import apply_time_stretch
-
-        audio = whisper.load_audio(audio_path)
-        audio_input = apply_time_stretch(audio, time_stretch_rate)
-
-    # Keep optional LM dependencies out of fast mode.
     if rescore:
-        from phowhisper.rescorer import rescore_audio
+        raise ValueError("Native Whisper/GPT-2 rescoring is disabled; use CT2")
+    if not math.isfinite(time_stretch_rate) or time_stretch_rate != 1.0:
+        raise ValueError("Time stretching is disabled in the CT2 runtime")
+    if not isinstance(beam_size, int) or beam_size < 1:
+        raise ValueError("beam_size must be a positive integer")
+    if isinstance(audio_path, (str, Path)):
+        from faster_whisper.audio import decode_audio
 
-        prompt_options = (
-            {"previous_text": previous_text}
-            if condition_on_previous_text and previous_text is not None
-            else {}
+        audio = decode_audio(str(audio_path), sampling_rate=16000)
+    else:
+        audio = np.asarray(audio_path)
+    if (
+        audio.ndim != 1
+        or not audio.size
+        or audio.dtype.kind != "f"
+        or not np.isfinite(audio).all()
+        or np.max(np.abs(audio)) > 1
+    ):
+        raise ValueError(
+            "Expected finite mono floating-point audio at 16 kHz in [-1,1]"
         )
-        return rescore_audio(
-            audio_input=audio_input,
-            whisper_model=get_model(),
-            beam_size=beam_size,
-            confidence_threshold=confidence_threshold,
-            **prompt_options,
-        )
-
-    result = get_model().transcribe(
-        audio_input,
+    segments, _ = get_model().transcribe(
+        np.ascontiguousarray(audio, dtype=np.float32),
         language="vi",
         task="transcribe",
-        fp16=use_fp16,
+        beam_size=beam_size,
+        best_of=5,
+        temperature=TEMPERATURES,
         without_timestamps=True,
+        word_timestamps=False,
         condition_on_previous_text=condition_on_previous_text,
+        initial_prompt=previous_text if condition_on_previous_text else None,
+        vad_filter=False,
     )
-    return result["text"].strip()
+    return " ".join(s.text.strip() for s in segments if s.text.strip())
 
 
-def main() -> None:
-    """Check the CLI audio path and print the transcript.
+def main():
+    from phowhisper.cli import main as cli_main
 
-    Thresholds below -100 disable the gate in this CLI, not in the API.
-    """
-    parser = argparse.ArgumentParser(
-        description="PhoWhisper + GPT-2: Vietnamese Speech-to-Text"
-    )
-    parser.add_argument("--audio", required=True, help="Path to input audio file")
-    parser.add_argument(
-        "--time-stretch-rate",
-        type=float,
-        default=1.0,
-        help="Speech rate adjustment (e.g. 0.9 for fast speech)",
-    )
-    parser.add_argument(
-        "--rescore",
-        action="store_true",
-        help="Enable accurate mode with N-best Language Model rescoring (Beam 5 + GPT-2)",
-    )
-    parser.add_argument(
-        "--beam-size",
-        type=int,
-        default=5,
-        help="Beam size when rescoring is enabled (default: 5)",
-    )
-    parser.add_argument(
-        "--confidence-threshold",
-        type=float,
-        default=-0.020,
-        help="Acoustic confidence threshold to skip LM rescoring (default: -0.020; set to -999 to disable)",
-    )
-    args = parser.parse_args()
-
-    audio_path = Path(args.audio)
-    if not audio_path.exists():
-        raise FileNotFoundError(f"Không tìm thấy file: {audio_path}")
-
-    conf_th = None if args.confidence_threshold < -100.0 else args.confidence_threshold
-    print("Transcript:")
-    print(
-        transcribe(
-            str(audio_path),
-            time_stretch_rate=args.time_stretch_rate,
-            rescore=args.rescore,
-            beam_size=args.beam_size,
-            confidence_threshold=conf_th,
-        )
-    )
+    cli_main()
 
 
 if __name__ == "__main__":

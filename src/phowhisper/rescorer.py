@@ -2,7 +2,7 @@
 
 The acoustic gate can return top-1 before loading the LM. Scores select an
 existing candidate, not a new sentence, and may not improve accuracy.
-Read only the first Mel window. Use OpenAI Whisper's internal decoding API.
+Accept at most one Mel window. Use OpenAI Whisper's internal decoding API.
 """
 
 import logging
@@ -32,15 +32,23 @@ DEFAULT_CONFIDENCE_THRESHOLD = -0.020
 def extract_standard_mel(
     audio_input: str | Path | np.ndarray, model: whisper.Whisper
 ) -> torch.Tensor:
-    """Load a path or waveform and pad or trim its first Mel window.
+    """Load a path or waveform and pad one Mel window; reject longer inputs.
 
-    Use the model's Mel band count and device. Use float16 when CUDA is
-    available, otherwise float32. Do not decode later windows.
+    Use the model's Mel band count and device. Use float16 on the model's
+    CUDA device, otherwise float32. Do not silently drop later windows.
     """
     if isinstance(audio_input, (str, Path)):
         audio = whisper.load_audio(str(audio_input))
     else:
         audio = audio_input
+
+    audio = np.asarray(audio)
+    if audio.ndim != 1 or audio.size == 0 or not np.isfinite(audio).all():
+        raise ValueError("Expected nonempty finite mono audio")
+    if len(audio) > whisper.audio.N_SAMPLES:
+        raise ValueError(
+            "Rescoring accepts at most 30 seconds; use transcribe_longform"
+        )
 
     dtype = torch.float16 if str(model.device).startswith("cuda") else torch.float32
     mel_full = whisper.log_mel_spectrogram(
@@ -142,7 +150,7 @@ def get_lm_model(model_name: str = DEFAULT_LM_MODEL) -> tuple[Any, Any]:
     return model, tokenizer
 
 
-def previous_prompt(text, model):
+def previous_prompt(text, model, max_tokens=None):
     """Tail of accepted previous text, within Whisper's half-context prompt budget."""
     if not text or not text.strip():
         return None
@@ -153,6 +161,10 @@ def previous_prompt(text, model):
         task="transcribe",
     )
     budget = max(0, model.dims.n_text_ctx // 2 - 1)
+    if max_tokens is not None:
+        if not isinstance(max_tokens, int) or max_tokens < 1:
+            raise ValueError("max_tokens must be a positive integer")
+        budget = min(budget, max_tokens)
     return tokenizer.encode(" " + text.strip())[-budget:] if budget else None
 
 
@@ -166,6 +178,8 @@ def rescore_audio(
     gamma: float | None = None,
     confidence_threshold: float | None = DEFAULT_CONFIDENCE_THRESHOLD,
     previous_text: str | None = None,
+    strict: bool = False,
+    prompt_max_tokens: int | None = None,
 ) -> str:
     """Select candidate text from one audio window with beam size 5 by default.
 
@@ -177,7 +191,8 @@ def rescore_audio(
     Replace top-1 only for a higher score and an acoustic gap >= gamma.
     Normalize for scoring only; return original text with whitespace trimmed.
     LM or selection errors log a warning and return top-1. Mel extraction
-    and beam search errors reach the caller.
+    and beam search errors reach the caller. Reject inputs longer than 30 seconds.
+    strict=True propagates LM errors so long-form retry can record failure.
     """
     if alpha is None:
         alpha = DEFAULT_ALPHA_GPT2
@@ -195,7 +210,9 @@ def rescore_audio(
         beam_size=beam_size,
         without_timestamps=True,
         fp16=use_fp16,
-        prompt=previous_prompt(previous_text, whisper_model),
+        prompt=previous_prompt(
+            previous_text, whisper_model, max_tokens=prompt_max_tokens
+        ),
     )
     task = NBestDecodingTask(whisper_model, options)
 
@@ -256,5 +273,7 @@ def rescore_audio(
         return best_cand["text"].strip()
 
     except Exception as exc:
+        if strict:
+            raise
         logger.warning("Rescoring failed, falling back to top-1 ASR output: %s", exc)
         return top1["text"].strip()

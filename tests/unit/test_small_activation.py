@@ -1,6 +1,6 @@
 """Kiểm tra kích hoạt bằng tệp nhỏ, không nạp trọng số thật."""
 
-import ast
+import os
 import json
 import tempfile
 import unittest
@@ -12,40 +12,23 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class Defaults(unittest.TestCase):
     def test_public_defaults(self):
-        tree = ast.parse((ROOT / "src/phowhisper/pipeline.py").read_text())
-        assignment = next(
-            n
-            for n in tree.body
-            if isinstance(n, ast.Assign) and n.targets[0].id == "DEFAULT_MODEL_PATH"
-        )
-        self.assertEqual(
-            ast.literal_eval(assignment.value.args[0]), "models/phowhisper-small.pt"
-        )
+        from phowhisper.pipeline import model_path
+
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(
+                model_path(),
+                Path("models/official/ct2-preparation-20261116/ct2-small-fp32"),
+            )
         self.assertIn(
             'default="vinai/PhoWhisper-small"',
             (ROOT / "scripts/convert/convert_phowhisper.py").read_text(),
         )
 
     def test_environment_override_without_importing_weights(self):
-        import os
+        from phowhisper.pipeline import model_path
 
-        tree = ast.parse((ROOT / "src/phowhisper/pipeline.py").read_text())
-        function = next(
-            n
-            for n in tree.body
-            if isinstance(n, ast.FunctionDef) and n.name == "model_path"
-        )
-        namespace = dict(
-            Path=Path, os=os, DEFAULT_MODEL_PATH=Path("models/phowhisper-small.pt")
-        )
-        exec(
-            compile(
-                ast.Module(body=[function], type_ignores=[]), "<model_path>", "exec"
-            ),
-            namespace,
-        )
-        with patch.dict(os.environ, PHOWHISPER_MODEL_PATH="custom.pt"):
-            self.assertEqual(namespace["model_path"](), Path("custom.pt"))
+        with patch.dict(os.environ, PHOWHISPER_CT2_MODEL_PATH="custom-ct2"):
+            self.assertEqual(model_path(), Path("custom-ct2"))
 
 
 class Activation(unittest.TestCase):

@@ -1,4 +1,5 @@
-# Runtime only; optional tooling is declared in pyproject.toml.
-torch==2.6.0
-openai-whisper==20250625
+# CT2 runtime only; training/conversion extras live in pyproject.toml.
 numpy==2.2.6
+faster-whisper==1.2.1
+ctranslate2==4.9.0
+av==16.1.0

@@ -1,85 +1,40 @@
+"""Public CT2 inference contract; native routing is intentionally retired."""
+
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from phowhisper import pipeline as inference
-from phowhisper.artifacts import SMALL_DIMS
+import numpy as np
+
+from phowhisper import pipeline
 
 
 class InferenceTests(unittest.TestCase):
-    def setUp(self):
-        # Regression tests may have populated the shared canonical loader cache.
-        inference.get_model.cache_clear()
-
-    def tearDown(self):
-        inference.get_model.cache_clear()
-
-    @patch("phowhisper.pipeline.whisper.load_model")
-    @patch("phowhisper.pipeline.Path.is_file", return_value=True)
-    def test_model_is_loaded_once(self, _is_file, load_model):
-        load_model.return_value.dims = dict(SMALL_DIMS)
-        first = inference.get_model()
-        second = inference.get_model()
-        self.assertIs(first, second)
-        load_model.assert_called_once()
-
-    @patch("phowhisper.pipeline.torch.cuda.is_available", return_value=False)
-    @patch("phowhisper.pipeline.get_model")
-    def test_transcribe_uses_vietnamese_and_cpu_precision(self, get_model, _cuda):
-        get_model.return_value = Mock()
-        get_model.return_value.transcribe.return_value = {"text": " xin chào "}
-
-        self.assertEqual(inference.transcribe("sample.wav"), "xin chào")
-        get_model.return_value.transcribe.assert_called_once_with(
-            "sample.wav",
-            language="vi",
-            task="transcribe",
-            fp16=False,
-            without_timestamps=True,
-            condition_on_previous_text=False,
+    def test_public_style_options_and_generator_consumption(self):
+        model = Mock()
+        model.transcribe.return_value = (
+            iter([SimpleNamespace(text=" xin chào ")]),
+            None,
         )
+        with patch.object(pipeline, "get_model", return_value=model):
+            self.assertEqual(pipeline.transcribe(np.zeros(16000)), "xin chào")
+        options = model.transcribe.call_args.kwargs
+        self.assertTrue(options["without_timestamps"])
+        self.assertFalse(options["vad_filter"])
+        self.assertEqual(options["beam_size"], 1)
+        self.assertNotIn("fp16", options)
 
-    @patch("phowhisper.audio_utils.apply_time_stretch")
-    @patch("phowhisper.pipeline.whisper.load_audio")
-    @patch("phowhisper.pipeline.torch.cuda.is_available", return_value=False)
-    @patch("phowhisper.pipeline.get_model")
-    def test_transcribe_with_time_stretch_rate(
-        self, get_model, _cuda, load_audio, apply_time_stretch
-    ):
-        get_model.return_value = Mock()
-        get_model.return_value.transcribe.return_value = {"text": " xin chào "}
-        dummy_audio = Mock()
-        stretched_audio = Mock()
-        load_audio.return_value = dummy_audio
-        apply_time_stretch.return_value = stretched_audio
+    def test_native_rescore_and_stretch_rejected_before_load(self):
+        with patch.object(pipeline, "get_model") as model:
+            for kwargs in ({"rescore": True}, {"time_stretch_rate": 0.9}):
+                with self.assertRaises(ValueError):
+                    pipeline.transcribe("unused.wav", **kwargs)
+            model.assert_not_called()
 
-        self.assertEqual(
-            inference.transcribe("sample.wav", time_stretch_rate=0.9), "xin chào"
-        )
-        load_audio.assert_called_once_with("sample.wav")
-        apply_time_stretch.assert_called_once_with(dummy_audio, 0.9)
-        get_model.return_value.transcribe.assert_called_once_with(
-            stretched_audio,
-            language="vi",
-            task="transcribe",
-            fp16=False,
-            without_timestamps=True,
-            condition_on_previous_text=False,
-        )
-
-    @patch("phowhisper.rescorer.rescore_audio", return_value="xin chào rescored")
-    @patch("phowhisper.pipeline.get_model")
-    def test_transcribe_with_rescore_enabled(self, get_model, rescore_audio):
-        get_model.return_value = Mock()
-        result = inference.transcribe("sample.wav", rescore=True, beam_size=5)
-
-        self.assertEqual(result, "xin chào rescored")
-        rescore_audio.assert_called_once_with(
-            audio_input="sample.wav",
-            whisper_model=get_model.return_value,
-            beam_size=5,
-            confidence_threshold=-0.02,
-        )
-        get_model.return_value.transcribe.assert_not_called()
+    def test_invalid_waveform_rejected(self):
+        for audio in (np.zeros((2, 10)), np.array([np.nan]), np.array([2.0])):
+            with self.assertRaises(ValueError):
+                pipeline.transcribe(audio)
 
 
 if __name__ == "__main__":

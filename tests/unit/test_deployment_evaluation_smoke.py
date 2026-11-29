@@ -22,25 +22,24 @@ def test_quality_and_empty_reference():
 
 
 def test_local_model_cache_and_cpu(monkeypatch, tmp_path):
-    path = tmp_path / "small.pt"
-    path.touch()
-    monkeypatch.setenv("PHOWHISPER_MODEL_PATH", str(path))
+    from phowhisper import longform, pipeline
+
+    path = tmp_path / "ct2-small"
+    monkeypatch.setenv("PHOWHISPER_CT2_MODEL_PATH", str(path))
     monkeypatch.delenv("PHOWHISPER_DEVICE", raising=False)
+    monkeypatch.delenv("PHOWHISPER_COMPUTE_TYPE", raising=False)
     calls = []
-    model = SimpleNamespace(dims=SimpleNamespace(**SMALL_DIMS))
-    monkeypatch.setitem(
-        sys.modules, "numpy", SimpleNamespace(ndarray=type("ndarray", (), {}))
-    )
-    monkeypatch.setitem(
-        sys.modules, "torch", SimpleNamespace(load=lambda *a, **k: {"dims": SMALL_DIMS})
-    )
+    model = object()
 
-    def load(path, device):
-        calls.append((path, device))
-        return model
+    def load(path, device, compute_type):
+        calls.append((path, device, compute_type))
+        return SimpleNamespace(model=model)
 
-    monkeypatch.setitem(sys.modules, "whisper", SimpleNamespace(load_model=load))
-    module = runpy.run_path("src/phowhisper/pipeline.py")
-    assert module["get_model"]() is model
-    assert module["get_model"]() is model
-    assert calls == [(str(path), "cpu")]
+    monkeypatch.setattr(longform, "FasterWhisperBackend", load)
+    pipeline.get_backend.cache_clear()
+    try:
+        assert pipeline.get_model() is model
+        assert pipeline.get_model() is model
+        assert calls == [(str(path.resolve()), "cpu", "int8")]
+    finally:
+        pipeline.get_backend.cache_clear()

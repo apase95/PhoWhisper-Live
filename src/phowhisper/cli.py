@@ -1,36 +1,19 @@
-"""Lightweight console entry point; --help never imports model dependencies."""
+"""CT2 text CLI; --help does not import model dependencies."""
 
 import argparse
 from pathlib import Path
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="PhoWhisper + GPT-2: Vietnamese Speech-to-Text"
-    )
-    parser.add_argument("--audio", required=True, help="Path to input audio file")
-    parser.add_argument("--time-stretch-rate", type=float, default=1.0)
-    parser.add_argument("--rescore", action="store_true")
-    parser.add_argument("--beam-size", type=int, default=5)
-    parser.add_argument("--confidence-threshold", type=float, default=-0.020)
+    parser = argparse.ArgumentParser(description="PhoWhisper-small CT2 transcription")
+    parser.add_argument("--audio", type=Path, required=True)
+    parser.add_argument("--beam-size", type=int, default=1)
     args = parser.parse_args()
-    path = Path(args.audio)
-    if not path.exists():
-        raise FileNotFoundError(f"Không tìm thấy file: {path}")
+    if not args.audio.is_file():
+        parser.error("--audio must be a local file")
     from phowhisper.pipeline import transcribe
 
-    print("Transcript:")
-    print(
-        transcribe(
-            str(path),
-            time_stretch_rate=args.time_stretch_rate,
-            rescore=args.rescore,
-            beam_size=args.beam_size,
-            confidence_threshold=None
-            if args.confidence_threshold < -100
-            else args.confidence_threshold,
-        )
-    )
+    print(transcribe(args.audio, beam_size=args.beam_size))
 
 
 if __name__ == "__main__":

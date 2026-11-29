@@ -9,27 +9,30 @@ digest in your release process. CPU capacity and cold start have not been measur
 
 ## Trusted artifacts and image
 
-Convert an operator-approved pinned local HF small snapshot with the converter
-(`python scripts/convert/convert_phowhisper.py --help`). Official source revision:
+Convert an operator-approved pinned local HF small snapshot to CT2 with
+`python -m scripts.convert.convert_ct2 --help`. Native inference is disabled.
+Official source revision:
 `vinai/PhoWhisper-small@a86b604c346caf7148c37512eafe783a16420adb`.
 Preparation/download, if needed, is a separate trusted build-machine operation;
 never allow request-time downloads. Retain conversion provenance and review model
-licenses. Native checkpoints must be trusted even with weights-only prevalidation.
+licenses. Model artifacts must be trusted and independently approved.
 
 ```sh
 mkdir -p deploy/artifacts
-cp /trusted/phowhisper-small.pt deploy/artifacts/phowhisper-small.pt
-(cd deploy/artifacts && sha256sum phowhisper-small.pt > phowhisper-small.pt.sha256)
+cp -r /trusted/ct2-small deploy/artifacts/ct2-small
+(cd deploy/artifacts/ct2-small && sha256sum model.bin config.json tokenizer.json \
+  preprocessor_config.json vocabulary.json conversion.json > ../ct2-small.sha256)
 docker build --platform linux/amd64 -f deploy/Dockerfile -t phowhisper:release .
 ```
 
 Compare the checksum with independently approved provenance, not merely a checksum
-generated from an unknown file. Build fails if missing, checksum mismatched or not
-small architecture. `.dockerignore` explicitly allowlists runtime files and exactly
-two model artifacts; no recursive datasets/source copy. The default image omits
-GPT-2: leave `PHOWHISPER_RESCORE=0`. Optional GPT-2 requires a reviewed derivative
-image adding rescorer/text modules, pinned rescore dependencies and a complete local
-snapshot, `PHOWHISPER_GPT2_PATH`, and offline flags; it is not included in this image.
+generated from an unknown file. Build fails if artifacts are missing or checksums
+mismatch. `.dockerignore` allowlists runtime code and specific CT2 artifacts, not
+datasets. HF small architecture is checked at trusted conversion, not inferred
+from the CT2 directory name. The CPU image uses CT2 INT8, no native Whisper or
+GPT-2. Configure `PHOWHISPER_CT2_MODEL_PATH`; the old native model/rescore settings
+are not used. The migrated image has not been built or benchmarked here; validate
+CPU wheel compatibility, cold start, memory and quality before deployment.
 
 Push to your private ECR repository after AWS authentication, using your account,
 region and immutable release tag. Create a Lambda container-image function from

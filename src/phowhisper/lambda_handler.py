@@ -26,7 +26,7 @@ def _transcribe(path):
             )
             / 32768
         )
-    return transcribe(audio, rescore=os.environ.get("PHOWHISPER_RESCORE", "0") == "1")
+    return transcribe(audio)  # CT2 only; native/GPT-2 rescoring is disabled.
 
 
 def handler(event, context):
