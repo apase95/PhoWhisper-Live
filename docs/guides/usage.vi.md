@@ -1,5 +1,7 @@
 # Bắt đầu sử dụng
 
+[English](usage.md) · **Tiếng Việt**
+
 ## Cài đặt và chọn model
 
 ```sh
@@ -7,7 +9,7 @@ pip install -e .
 export PHOWHISPER_CT2_MODEL_PATH=/duong-dan/ct2-small
 ```
 
-- Chỉ dùng thư mục PhoWhisper-small CT2 cục bộ đã xác minh. Xem [cách chuẩn bị model](../../README.md#prepare-a-model).
+- Chỉ dùng thư mục PhoWhisper-small CT2 cục bộ đã xác minh. Xem [cách chuẩn bị model](../../README.vi.md#prepare-a-model).
 - Mặc định CPU INT8. Đặt `PHOWHISPER_DEVICE=cuda` để dùng CUDA FP16 với thư viện CT2 tương thích.
 - Khởi động lại sau khi thay artifact. Không tự tải model, không chạy native `.pt`, GPT-2 hay kéo giãn âm thanh.
 

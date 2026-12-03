@@ -1,5 +1,7 @@
 # Lịch sử kích hoạt small và lưu trữ base (2026-11-10)
 
+[English](model-migration-small.md) · **Tiếng Việt**
+
 > Quyết định lịch sử cho runtime native, không áp cho CT2. Xem [huấn luyện](../training/local-training.vi.md) và [triển khai](../deployment/deployment.vi.md).
 
 ## Quyết định
@@ -31,4 +33,4 @@ PHOWHISPER_MODEL_PATH=models/archive/phowhisper-base/phowhisper-base.pt phowhisp
 ```
 
 - Dùng đường dẫn tuyệt đối và khởi động lại worker để xóa cache. Không ghép cấu hình small với trọng số base.
-- Bản clone hiện tại dùng [artifact CT2 từ revision đã khóa](../../README.md#prepare-a-model), không cần bản lưu của máy cũ.
+- Bản clone hiện tại dùng [artifact CT2 từ revision đã khóa](../../README.vi.md#prepare-a-model), không cần bản lưu của máy cũ.

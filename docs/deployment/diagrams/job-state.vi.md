@@ -1,8 +1,10 @@
 # Vòng đời tác vụ và phiên (Job state)
 
+[English](job-state.md) · **Tiếng Việt**
+
 ## Upload: Trạng thái tác vụ
 
-![Trạng thái tác vụ upload](../../assets/job-state/upload.svg)
+![Trạng thái tác vụ upload](../../assets/job-state/upload-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -31,9 +33,9 @@ stateDiagram-v2
 
 ## Live: Trạng thái phiên
 
-![Vòng đời WebSocket: mở phiên, truyền audio, đóng sạch hoặc kết thúc bất thường](../../assets/job-state/live.svg)
+![Vòng đời WebSocket: mở phiên, truyền audio, đóng sạch hoặc kết thúc bất thường](../../assets/job-state/live-vi.svg)
 
-[Mở HTML độc lập](../../assets/job-state/websocket-session.html) — đây là nguồn của SVG phía trên.
+[Mở HTML độc lập](../../assets/job-state/websocket-session-vi.html) — đây là nguồn của SVG phía trên.
 
 <details>
 <summary>Mã Mermaid</summary>

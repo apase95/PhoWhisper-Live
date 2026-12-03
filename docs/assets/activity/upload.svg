@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560" role="img" aria-labelledby="activity-upload-title activity-upload-desc" id="activity-upload-root">
-<title id="activity-upload-title">Xử lý một tác vụ upload</title><desc id="activity-upload-desc">Lambda đọc S3, kiểm đầu vào và ghi bản chép; các nhánh lỗi dùng ACK hoặc SQS theo điều kiện.</desc>
+<title id="activity-upload-title">Process an upload job</title><desc id="activity-upload-desc">Lambda reads S3, checks input, saves text, and handles errors with ACK or SQS retry.</desc>
 <defs>
       <style>#activity-upload-root { color: #2d3142; font-family: system-ui,sans-serif; }
       #activity-upload-root figure { margin:0;overflow-x:auto }</style><pattern id="activity-upload-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d8dade"/></pattern><marker id="activity-upload-tip" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#4f5d75"/></marker><marker id="activity-upload-warm" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#bf4520"/></marker></defs>
@@ -20,22 +20,22 @@
 <rect x="36" y="292" width="304" height="48" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="36" y="372" width="304" height="48" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="36" y="452" width="304" height="48" rx="8" fill="#faeae4" stroke="#bf4520"/>
-<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">LUỒNG CHÍNH · UPLOAD BETA</text>
-<text x="416" y="71" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">NHÁNH KHÁC VÀ THỬ LẠI</text>
-<text x="188.0" y="81.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Nhận thông điệp SQS</text>
-<text x="188.0" y="161.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Nhận lease</text>
-<text x="188.0" y="233.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Đọc đúng phiên bản S3</text>
-<text x="188.0" y="252.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">giải mã PCM</text>
-<text x="188.0" y="313.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Kiểm tra audio</text>
-<text x="188.0" y="332.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">hợp lệ, tối đa 300 giây</text>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">MAIN FLOW · UPLOAD BETA</text>
+<text x="416" y="71" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">OTHER PATHS AND RETRIES</text>
+<text x="188.0" y="81.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Receive SQS message</text>
+<text x="188.0" y="161.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Acquire lease</text>
+<text x="188.0" y="233.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Read the pinned S3 version</text>
+<text x="188.0" y="252.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">decode PCM</text>
+<text x="188.0" y="313.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Check audio</text>
+<text x="188.0" y="332.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">valid, at most 300 seconds</text>
 <text x="188.0" y="401.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Silero VAD · PhoWhisper CT2</text>
-<text x="188.0" y="481.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Lưu bản chép và ACK</text>
+<text x="188.0" y="481.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Save transcript and ACK</text>
 <text x="420" y="114" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">LEASE</text>
-<text x="420" y="141" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Tác vụ không còn cần xử lý → ACK.</text>
-<text x="420" y="171" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Lease bận → SQS giao lại.</text>
-<text x="420" y="244" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">ĐẦU VÀO</text>
-<text x="420" y="271" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Audio sai hoặc quá dài → ghi lỗi và ACK.</text>
-<text x="420" y="354" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">LỖI TẠM THỜI</text>
-<text x="420" y="381" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Không ACK; đợi visibility timeout.</text>
-<text x="420" y="411" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Hết lượt → DLQ và chốt lỗi có điều kiện.</text>
+<text x="420" y="141" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">No more work needed → ACK.</text>
+<text x="420" y="171" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Lease held → SQS retries.</text>
+<text x="420" y="244" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">INPUT</text>
+<text x="420" y="271" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Bad or long audio → save error and ACK.</text>
+<text x="420" y="354" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">TEMPORARY ERROR</text>
+<text x="420" y="381" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">No ACK; wait for visibility timeout.</text>
+<text x="420" y="411" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Retries used → DLQ; mark failed if valid.</text>
 </svg>

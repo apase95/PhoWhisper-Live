@@ -1,12 +1,14 @@
 # Sơ đồ triển khai PhoWhisper trên AWS
 
+[English](README.md) · **Tiếng Việt**
+
 Xem [thiết kế PhoWhisperLive](#phowhisperlive) hoặc [bảng rà soát từng asset](audit.vi.md). **Upload batch bên dưới là thiết kế tạm gác, không phải bước triển khai Live.**
 
 **Thiết kế mục tiêu cho beta theo lời mời**, không phải hạ tầng đã triển khai. Người dùng tải audio tối đa 5 phút và nhận transcript tiếng Việt dạng văn bản. Mã hiện tại vẫn dùng Function URL đồng bộ, chỉ nhận WAV tối đa 30 giây; xem [hướng dẫn hiện tại](../deployment.vi.md).
 
 | Sơ đồ | Nội dung |
 | --- | --- |
-| [Sơ đồ kiến trúc AWS cho upload (SVG)](../../assets/deployment/aws-deployment-upload-beta.svg) | Bản cũ giữ nguyên, dùng [biểu tượng chính thức của AWS](https://aws.amazon.com/architecture/icons/) |
+| [Sơ đồ kiến trúc AWS cho upload (SVG)](../../assets/deployment/aws-deployment-upload-beta-vi.svg) | Bản cũ giữ nguyên, dùng [biểu tượng chính thức của AWS](https://aws.amazon.com/architecture/icons/) |
 | [Topology](topology.vi.md) | Dịch vụ AWS, đường đi dữ liệu và giám sát |
 | [Sequence](sequence.vi.md) | Đăng nhập, tạo job, upload, xử lý và lấy kết quả |
 | [Activity](activity.vi.md) | Các quyết định của worker, lỗi và retry |
@@ -22,16 +24,16 @@ Xem [thiết kế PhoWhisperLive](#phowhisperlive) hoặc [bảng rà soát từ
 
 ## PhoWhisperLive
 
-![Kiến trúc beta AWS: web tĩnh qua CloudFront/S3, Cognito, WebSocket qua ALB đến ECS Fargate](../../assets/deployment/aws-deployment-beta.svg)
+![Kiến trúc beta AWS: web tĩnh qua CloudFront/S3, Cognito, WebSocket qua ALB đến ECS Fargate](../../assets/deployment/aws-deployment-beta-vi.svg)
 
 ### Danh mục SVG
 
 | Loại | Upload theo tác vụ | PhoWhisperLive |
 | --- | --- | --- |
-| Thành phần | [Luồng chính](../../assets/topology/upload.svg) · [Vận hành](../../assets/topology/upload-operations.svg) | [Topology Live](../../assets/topology/live.svg) |
-| Trình tự | [Gửi tệp](../../assets/sequence/upload-create.svg) · [Xử lý](../../assets/sequence/upload-worker.svg) · [Lấy kết quả](../../assets/sequence/upload-status.svg) | [Sequence Live](../../assets/sequence/live.svg) |
-| Hoạt động | [Activity upload](../../assets/activity/upload.svg) | [Activity Live](../../assets/activity/live.svg) |
-| Vòng đời | [Tác vụ upload](../../assets/job-state/upload.svg) | [Phiên Live](../../assets/job-state/live.svg) |
+| Thành phần | [Luồng chính](../../assets/topology/upload-vi.svg) · [Vận hành](../../assets/topology/upload-operations-vi.svg) | [Topology Live](../../assets/topology/live-vi.svg) |
+| Trình tự | [Gửi tệp](../../assets/sequence/upload-create-vi.svg) · [Xử lý](../../assets/sequence/upload-worker-vi.svg) · [Lấy kết quả](../../assets/sequence/upload-status-vi.svg) | [Sequence Live](../../assets/sequence/live-vi.svg) |
+| Hoạt động | [Activity upload](../../assets/activity/upload-vi.svg) | [Activity Live](../../assets/activity/live-vi.svg) |
+| Vòng đời | [Tác vụ upload](../../assets/job-state/upload-vi.svg) | [Phiên Live](../../assets/job-state/live-vi.svg) |
 
 Xem diễn giải và mã nguồn tại [Topology](topology.vi.md), [Sequence](sequence.vi.md), [Activity](activity.vi.md) và [Job state](job-state.vi.md).
 

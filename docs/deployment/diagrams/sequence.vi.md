@@ -1,8 +1,10 @@
 # Trình tự tương tác (Sequence)
 
+[English](sequence.md) · **Tiếng Việt**
+
 ## Upload: Tạo tác vụ và gửi tệp
 
-![Tạo tác vụ và gửi tệp](../../assets/sequence/upload-create.svg)
+![Tạo tác vụ và gửi tệp](../../assets/sequence/upload-create-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -29,7 +31,7 @@ Browser tải trang qua CloudFront và đăng nhập Cognito để lấy access 
 
 ## Upload: Xử lý âm thanh
 
-![Lambda xử lý tác vụ](../../assets/sequence/upload-worker.svg)
+![Lambda xử lý tác vụ](../../assets/sequence/upload-worker-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -53,7 +55,7 @@ S3 phát `ObjectCreated`, SQS giao message cho Lambda. Worker đọc file theo *
 
 ## Upload: Lấy kết quả
 
-![Trình duyệt lấy kết quả](../../assets/sequence/upload-status.svg)
+![Trình duyệt lấy kết quả](../../assets/sequence/upload-status-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -78,7 +80,7 @@ API xác thực token và kiểm tra chủ sở hữu trước khi trả kết q
 
 ## Live: Mở phiên và kết đoạn
 
-![Trình tự của một phiên Live](../../assets/sequence/live.svg)
+![Trình tự của một phiên Live](../../assets/sequence/live-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>

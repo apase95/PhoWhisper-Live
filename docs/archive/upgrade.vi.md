@@ -1,5 +1,7 @@
 # Nhật ký tối ưu PhoWhisper và GPT-2
 
+[English](upgrade.md) · **Tiếng Việt**
+
 > Lưu trữ ở revision `a04fc72`. Các lệnh và số đo dưới đây không mô tả runtime CT2 hiện tại.
 
 ## Các mốc lịch sử

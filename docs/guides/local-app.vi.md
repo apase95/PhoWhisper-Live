@@ -1,11 +1,13 @@
 # Giao diện Gradio cục bộ
 
+[English](local-app.md) · **Tiếng Việt**
+
 - Dành cho máy cá nhân đáng tin cậy, không phải máy chủ công khai.
 - Độc lập với `frontend/` của Lambda; Gradio không nằm trong gói lõi hay image Lambda.
 
 ## Cài đặt và khởi động
 
-Chạy từ thư mục gốc, với Python 3.12 và [artifact CT2 đã xác minh](../../README.md#prepare-a-model):
+Chạy từ thư mục gốc, với Python 3.12 và [artifact CT2 đã xác minh](../../README.vi.md#prepare-a-model):
 
 ```sh
 python3.12 -m venv .venv

@@ -1,8 +1,10 @@
 # Luồng xử lý (Activity)
 
+[English](activity.md) · **Tiếng Việt**
+
 ## Upload: Xử lý tác vụ
 
-![Xử lý tác vụ upload](../../assets/activity/upload.svg)
+![Xử lý tác vụ upload](../../assets/activity/upload-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -30,7 +32,7 @@ flowchart TD
 
 ## Live: Xử lý phiên
 
-![Xử lý phiên Live](../../assets/activity/live.svg)
+![Xử lý phiên Live](../../assets/activity/live-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>

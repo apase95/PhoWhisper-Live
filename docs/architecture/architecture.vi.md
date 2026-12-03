@@ -1,5 +1,7 @@
 # Kiến trúc hiện tại
 
+[English](architecture.md) · **Tiếng Việt**
+
 ## Thành phần
 
 | Thành phần | Vai trò |

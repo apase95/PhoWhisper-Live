@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="444" viewBox="0 0 800 444" role="img" aria-labelledby="sequence-upload-create-title sequence-upload-create-desc" id="sequence-upload-create-root">
-<title id="sequence-upload-create-title">Tạo tác vụ và tải tệp</title><desc id="sequence-upload-create-desc">API xác thực token và quota trước khi trả POST đã ký.</desc>
+<title id="sequence-upload-create-title">Create an upload job</title><desc id="sequence-upload-create-desc">The API checks the token and quota before returning a signed POST.</desc>
 <defs>
       <style>#sequence-upload-create-root { color: #2d3142; font-family: system-ui,sans-serif; }
       #sequence-upload-create-root figure { margin:0;overflow-x:auto }</style><pattern id="sequence-upload-create-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d8dade"/></pattern><marker id="sequence-upload-create-tip" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#4f5d75"/></marker><marker id="sequence-upload-create-warm" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#bf4520"/></marker></defs>
@@ -24,16 +24,16 @@
 <rect x="40" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="336" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="632" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
-<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">THIẾT KẾ AWS BETA</text>
-<text x="104.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Trình duyệt</text>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">PROPOSED AWS BETA</text>
+<text x="104.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Browser</text>
 <text x="400.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">HTTP API</text>
-<text x="696.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">S3 âm thanh</text>
+<text x="696.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">S3 audio</text>
 <text x="252.0" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">POST /jobs + token</text>
-<text x="350" y="161" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Xác thực và giữ quota</text>
-<text x="36" y="199" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">HẾT QUOTA</text>
-<text x="252.0" y="224" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">429 — không cấp form</text>
-<text x="36" y="281" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">CÒN QUOTA</text>
-<text x="252.0" y="306" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">jobId + form POST đã ký</text>
-<text x="400.0" y="348" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">Tải tệp trực tiếp</text>
-<text x="400.0" y="390" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Kết quả upload</text>
+<text x="350" y="161" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Check access and reserve quota</text>
+<text x="36" y="199" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">NO QUOTA LEFT</text>
+<text x="252.0" y="224" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">429 — no form</text>
+<text x="36" y="281" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">QUOTA AVAILABLE</text>
+<text x="252.0" y="306" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">jobId + signed POST form</text>
+<text x="400.0" y="348" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">Upload directly</text>
+<text x="400.0" y="390" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Upload result</text>
 </svg>

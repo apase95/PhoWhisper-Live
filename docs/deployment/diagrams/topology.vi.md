@@ -1,8 +1,10 @@
 # Thành phần hệ thống (Topology)
 
+[English](topology.md) · **Tiếng Việt**
+
 ## Upload: Luồng chính
 
-![Thành phần hệ thống upload](../../assets/topology/upload.svg)
+![Thành phần hệ thống upload](../../assets/topology/upload-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -29,7 +31,7 @@ flowchart TD
 
 ## Upload: Vận hành và giám sát
 
-![Vận hành hệ thống upload](../../assets/topology/upload-operations.svg)
+![Vận hành hệ thống upload](../../assets/topology/upload-operations-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -52,7 +54,7 @@ S3 chỉ phát sự kiện từ prefix upload sang queue cùng Region; queue pol
 
 ## Live: Next.js và TypeScript
 
-![Thành phần PhoWhisperLive](../../assets/topology/live.svg)
+![Thành phần PhoWhisperLive](../../assets/topology/live-vi.svg)
 
 <details>
 <summary>Mã Mermaid</summary>
@@ -90,4 +92,4 @@ flowchart TD
 - **Web:** Next.js phục vụ giao diện và build `AudioWorklet` thành JavaScript riêng. `app.example.com` phục vụ bản dựng tĩnh; Next.js không proxy WebSocket hoặc chạy suy luận.
 - **Live:** `live.example.com/ws/live` đi trực tiếp tới ALB. FastAPI kiểm tra `Origin` trước khi nâng cấp kết nối và xác thực phiên bằng access token Cognito trong `start`, không đưa token vào URL.
 - **Giao thức:** TypeScript và Python dùng chung JSON Schema có phiên bản, kiểm tra tại biên khi chạy. Audio là PCM16 LE mono 16 kHz, không bọc Base64.
-- Xem [sơ đồ AWS Live](../../assets/deployment/aws-deployment-beta.svg).
+- Xem [sơ đồ AWS Live](../../assets/deployment/aws-deployment-beta-vi.svg).

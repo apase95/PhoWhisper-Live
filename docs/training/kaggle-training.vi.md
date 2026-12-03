@@ -1,5 +1,7 @@
 # PhoWhisper-small LoRA pilot trên Kaggle
 
+[English](kaggle-training.md) · **Tiếng Việt**
+
 Pipeline mới độc lập với `training.local.train` (full fine-tune FP32). Không tự
 upload dữ liệu, tạo notebook trên tài khoản, hoặc chạy cloud job. Không dùng
 Kaggle token trong notebook; MCP trên máy cá nhân không phải dependency training.

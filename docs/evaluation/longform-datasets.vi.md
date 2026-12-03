@@ -1,5 +1,7 @@
 # Đề xuất dataset tiếng Việt cho benchmark long-form
 
+[English](longform-datasets.md) · **Tiếng Việt**
+
 ## Phạm vi và kết quả kiểm tra metadata
 
 - Chỉ đọc dataset card và metadata công khai; chưa tải audio, shard/Parquet hay corpus bản chép, chưa giải mã hay chạy benchmark. Xem [báo cáo metadata](../../reports/dataset-metadata-review.md).

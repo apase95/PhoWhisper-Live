@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="596" viewBox="0 0 800 596" role="img" aria-labelledby="topology-live-title topology-live-desc" id="topology-live-root">
-<title id="topology-live-title">Thành phần của PhoWhisperLive</title><desc id="topology-live-desc">Web và danh tính tách khỏi tuyến WSS trực tiếp vào dịch vụ suy luận.</desc>
+<title id="topology-live-title">PhoWhisperLive components</title><desc id="topology-live-desc">The website and sign-in are separate from the direct WSS path to the speech service.</desc>
 <defs>
       <style>#topology-live-root { color: #2d3142; font-family: system-ui,sans-serif; }
       #topology-live-root figure { margin:0;overflow-x:auto }</style><pattern id="topology-live-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d8dade"/></pattern><marker id="topology-live-tip" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#4f5d75"/></marker><marker id="topology-live-warm" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#bf4520"/></marker></defs>
@@ -27,28 +27,28 @@
 <rect x="44" y="510" width="200" height="52" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="300" y="510" width="188" height="52" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="544" y="510" width="212" height="52" rx="8" fill="#fff" stroke="#4f5d75"/>
-<text x="40" y="51" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">1 · TRÌNH DUYỆT</text>
-<text x="40" y="259" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">2 · DỊCH VỤ LIVE</text>
-<text x="40" y="487" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">3 · TRIỂN KHAI VÀ GIÁM SÁT</text>
+<text x="40" y="51" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">1 · BROWSER</text>
+<text x="40" y="259" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">2 · LIVE SERVICE</text>
+<text x="40" y="487" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">3 · DEPLOYMENT AND MONITORING</text>
 <text x="144.0" y="105.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Next.js</text>
-<text x="144.0" y="124.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Giao diện và bản chép</text>
+<text x="144.0" y="124.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">UI and transcript</text>
 <text x="394.0" y="105.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">AudioWorklet</text>
 <text x="394.0" y="124.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">PCM16</text>
 <text x="650.0" y="113.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">WebSocket client</text>
 <text x="144.0" y="323.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">FastAPI</text>
-<text x="144.0" y="342.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Phiên audio</text>
-<text x="394.0" y="323.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Xử lý luồng</text>
-<text x="394.0" y="342.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Bộ đệm · VAD</text>
+<text x="144.0" y="342.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Audio session</text>
+<text x="394.0" y="323.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Stream processing</text>
+<text x="394.0" y="342.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Buffer · VAD</text>
 <text x="650.0" y="331.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">PhoWhisper CT2</text>
 <text x="144.0" y="533.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">ECR</text>
 <text x="144.0" y="552.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Image + artifact</text>
 <text x="394.0" y="533.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">CloudWatch</text>
-<text x="394.0" y="552.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Log và chỉ số</text>
+<text x="394.0" y="552.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">Logs and metrics</text>
 <text x="650.0" y="533.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Cognito / JWKS</text>
-<text x="650.0" y="552.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">HTTPS qua NAT</text>
-<text x="378" y="58" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Bản chép</text>
-<text x="396" y="185" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">WSS qua ALB</text>
-<text x="406" y="372" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Chữ</text>
-<text x="28" y="438" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Web: CloudFront → S3 qua OAC · Đăng nhập Cognito: Code + PKCE.</text>
-<text x="28" y="588" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">ECS kéo image từ ECR; FastAPI tải JWKS và gửi chỉ số tới CloudWatch.</text>
+<text x="650.0" y="552.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">HTTPS through NAT</text>
+<text x="378" y="58" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Transcript</text>
+<text x="396" y="185" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">WSS through ALB</text>
+<text x="406" y="372" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Text</text>
+<text x="28" y="438" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Web: CloudFront → S3 via OAC · Cognito sign-in: Code + PKCE.</text>
+<text x="28" y="588" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">ECS pulls the image from ECR; FastAPI fetches JWKS and sends metrics to CloudWatch.</text>
 </svg>

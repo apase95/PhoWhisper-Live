@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="1152" viewBox="0 0 800 1152" role="img" aria-labelledby="sequence-live-title sequence-live-desc" id="sequence-live-root">
-<title id="sequence-live-title">Phiên âm qua WebSocket</title><desc id="sequence-live-desc">Mở phiên qua ALB, phiên âm theo đoạn và đóng sạch; các frame WSS đều qua ALB.</desc>
+<title id="sequence-live-title">Transcribe over WebSocket</title><desc id="sequence-live-desc">Open through ALB, transcribe each segment, and close cleanly. All WSS frames pass through ALB.</desc>
 <defs>
       <style>#sequence-live-root { color: #2d3142; font-family: system-ui,sans-serif; }
       #sequence-live-root figure { margin:0;overflow-x:auto }</style><pattern id="sequence-live-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d8dade"/></pattern><marker id="sequence-live-tip" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#4f5d75"/></marker><marker id="sequence-live-warm" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#bf4520"/></marker></defs>
@@ -59,35 +59,35 @@
 <rect x="336" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="484" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="632" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
-<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">THIẾT KẾ AWS BETA</text>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">PROPOSED AWS BETA</text>
 <text x="104.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Next.js</text>
 <text x="252.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Cognito</text>
 <text x="400.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">ALB</text>
 <text x="548.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">FastAPI Live</text>
-<text x="696.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Worker CT2</text>
-<text x="36" y="115" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">1 · ĐĂNG NHẬP, BẬT MICRO &amp; MỞ PHIÊN</text>
+<text x="696.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">CT2 worker</text>
+<text x="36" y="115" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">1 · SIGN IN, START MIC, AND OPEN SESSION</text>
 <text x="178.0" y="140" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Code + PKCE</text>
 <text x="178.0" y="182" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Access token</text>
 <text x="252.0" y="224" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">WSS /ws/live + Origin</text>
 <text x="474.0" y="266" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Upgrade</text>
-<text x="326.0" y="308" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">start + token + định dạng</text>
-<text x="498" y="369" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Kiểm JWT, v và quota</text>
-<text x="36" y="407" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">NẾU TỪ CHỐI (SAU UPGRADE)</text>
-<text x="326.0" y="432" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">error → đóng</text>
-<text x="36" y="489" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">NẾU CHẤP NHẬN</text>
+<text x="326.0" y="308" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">start + token + format</text>
+<text x="498" y="369" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Check JWT, version, and quota</text>
+<text x="36" y="407" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">IF REJECTED AFTER UPGRADE</text>
+<text x="326.0" y="432" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">error → close</text>
+<text x="36" y="489" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">IF ACCEPTED</text>
 <text x="326.0" y="514" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">ready</text>
-<text x="36" y="571" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">2 · LẶP KHI THU ÂM · UPDATE THEO NHỊP, FLUSH KHI KẾT ĐOẠN</text>
-<text x="326.0" y="596" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">PCM16 nhị phân</text>
+<text x="36" y="571" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">2 · WHILE RECORDING · UPDATE ON A TIMER, FLUSH AT SEGMENT END</text>
+<text x="326.0" y="596" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Binary PCM16</text>
 <text x="622.0" y="638" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">update</text>
-<text x="622.0" y="680" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Chữ cửa sổ</text>
+<text x="622.0" y="680" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Window text</text>
 <text x="326.0" y="722" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">partial</text>
-<text x="622.0" y="764" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">flush đoạn</text>
-<text x="622.0" y="806" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Chữ cuối đoạn</text>
+<text x="622.0" y="764" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">flush segment</text>
+<text x="622.0" y="806" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Final segment text</text>
 <text x="326.0" y="848" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">final</text>
-<text x="36" y="905" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">3 · DỪNG PHIÊN</text>
-<text x="326.0" y="930" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">PCM còn đệm, rồi stop</text>
-<text x="622.0" y="972" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">flush nếu cần</text>
-<text x="622.0" y="1014" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Chữ cuối</text>
-<text x="326.0" y="1056" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">final nếu có đoạn</text>
-<text x="326.0" y="1098" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">completed → đóng sạch</text>
+<text x="36" y="905" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">3 · STOP SESSION</text>
+<text x="326.0" y="930" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Remaining PCM, then stop</text>
+<text x="622.0" y="972" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">flush if needed</text>
+<text x="622.0" y="1014" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Final text</text>
+<text x="326.0" y="1056" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">final if a segment exists</text>
+<text x="326.0" y="1098" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">completed → close cleanly</text>
 </svg>

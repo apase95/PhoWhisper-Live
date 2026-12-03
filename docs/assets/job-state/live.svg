@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="526" viewBox="0 0 800 526" role="img" aria-labelledby="job-state-websocket-session-title job-state-websocket-session-desc" id="websocket-session-root">
-<title id="job-state-websocket-session-title">Vòng đời phiên WebSocket</title><desc id="job-state-websocket-session-desc">Phiên đi qua xác thực, truyền audio và chốt; lỗi và mất kết nối được phân biệt theo trạng thái nguồn.</desc>
+<title id="job-state-websocket-session-title">WebSocket session lifecycle</title><desc id="job-state-websocket-session-desc">A session checks access, streams audio, and drains. Failure and disconnect depend on the current state.</desc>
 <defs>
       <style>#websocket-session-root { color: #2d3142; font-family: system-ui,sans-serif; }
       #websocket-session-root figure { margin:0;overflow-x:auto }</style><pattern id="websocket-session-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d8dade"/></pattern><marker id="websocket-session-tip" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#4f5d75"/></marker><marker id="websocket-session-warm" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#bf4520"/></marker></defs>
@@ -19,38 +19,38 @@
 <rect x="408" y="128" width="112" height="44" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="536" y="128" width="112" height="44" rx="8" fill="#fff" stroke="#4f5d75"/>
 <rect x="664" y="128" width="112" height="44" rx="8" fill="#faeae4" stroke="#bf4520"/>
-<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">PHOWHISPERLIVE · THIẾT KẾ ĐỀ XUẤT</text>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">PHOWHISPERLIVE · PROPOSED DESIGN</text>
 <text x="80" y="155" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">connecting</text>
 <text x="208" y="155" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">authenticating</text>
 <text x="336" y="155" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">ready</text>
 <text x="464" y="155" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">streaming</text>
 <text x="592" y="155" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">draining</text>
 <text x="720" y="155" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">completed</text>
-<text x="80" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Mở WSS</text>
+<text x="80" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Open WSS</text>
 <text x="208" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Upgrade OK</text>
-<text x="336" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">start hợp lệ¹</text>
-<text x="464" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">PCM đầu</text>
-<text x="592" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Dừng²</text>
-<text x="720" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Đã chốt³</text>
-<text x="514" y="60" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Dừng² trước PCM</text>
-<text x="24" y="204" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">¹ start hợp lệ và đã giữ chỗ.     ² Nhận stop hoặc hết hạn phiên.</text>
-<text x="24" y="230" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">³ Đã xử lý nốt đoạn còn lại (nếu có) và gửi completed; đóng sạch.</text>
-<text x="40" y="283" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">failed · KẾT THÚC DO LỖI</text>
-<text x="468" y="283" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">disconnected · MẤT KẾT NỐI</text>
+<text x="336" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Valid start¹</text>
+<text x="464" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">First PCM</text>
+<text x="592" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Stop²</text>
+<text x="720" y="111" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Drained³</text>
+<text x="514" y="60" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">Stop² before PCM</text>
+<text x="24" y="204" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">¹ Valid start and a reserved slot.     ² Received stop or the session expired.</text>
+<text x="24" y="230" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">³ Drained the last segment, if any, sent completed, and closed cleanly.</text>
+<text x="40" y="283" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">failed · SESSION ERROR</text>
+<text x="468" y="283" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">disconnected · CONNECTION LOST</text>
 <text x="42" y="323" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">connecting</text>
-<text x="162" y="323" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Lỗi bắt tay WSS</text>
+<text x="162" y="323" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">WSS handshake failed</text>
 <text x="42" y="356" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">authenticating</text>
-<text x="162" y="356" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Token sai / quá hạn / hết chỗ</text>
+<text x="162" y="356" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Bad token / timed out / no slot</text>
 <text x="42" y="389" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">ready</text>
-<text x="162" y="389" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Lỗi giao thức / máy chủ</text>
+<text x="162" y="389" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Protocol or server error</text>
 <text x="42" y="422" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">streaming</text>
-<text x="162" y="422" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Quá tải hoặc lỗi mô hình</text>
+<text x="162" y="422" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Overload or model error</text>
 <text x="42" y="455" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#2d3142">draining</text>
-<text x="162" y="455" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Lỗi chốt đoạn hoặc quá hạn</text>
-<text x="470" y="323" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Mất socket ở một trong bốn pha:</text>
+<text x="162" y="455" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Drain failed or timed out</text>
+<text x="470" y="323" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Socket lost in one of these states:</text>
 <text x="470" y="356" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">authenticating · ready</text>
 <text x="470" y="389" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">streaming · draining</text>
-<text x="470" y="422" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">Không bảo đảm nhận final;</text>
-<text x="470" y="455" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">không khôi phục phiên.</text>
-<text x="24" y="509" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">partial và final không đổi trạng thái phiên.</text>
+<text x="470" y="422" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">final may not arrive;</text>
+<text x="470" y="455" text-anchor="start" font-family="system-ui, sans-serif" font-size="15" font-weight="400" fill="#2d3142">the session cannot resume.</text>
+<text x="24" y="509" text-anchor="start" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#4f5d75">partial and final do not change the session state.</text>
 </svg>

@@ -1,5 +1,7 @@
 # Tinh chỉnh PhoWhisper-small ngoại tuyến
 
+[English](local-training.md) · **Tiếng Việt**
+
 - Hướng dẫn này dùng **full fine-tuning FP32**, không phải LoRA. Xem [LoRA trên Kaggle](kaggle-training.vi.md) nếu chỉ tinh chỉnh decoder.
 - Chạy ở thư mục gốc trong môi trường Python 3.11–3.12 riêng, cài PyTorch đúng phần cứng, `transformers==4.57.6`, `accelerate>=1.2,<2`, NumPy, SoundFile và `jiwer==4.0.0`. Không cài vào Lambda.
 - Chuẩn bị snapshot HF Whisper **small** có weights, config, tokenizer và feature extractor. Loader chỉ đọc file cục bộ (`local_files_only=True`); giữ hash và revision gốc vì kiểm tra kiến trúc không chứng minh nguồn trọng số.

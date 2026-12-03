@@ -1,5 +1,7 @@
 # Phiên âm tệp dài với CTranslate2
 
+[English](longform.md) · **Tiếng Việt**
+
 - Đây là xử lý tệp, **không phải streaming**. Toàn bộ waveform nằm trong RAM.
 - Runtime chỉ dùng faster-whisper/CT2 cục bộ; không tải trọng số, không chạy native/GPT-2 để thử lại.
 

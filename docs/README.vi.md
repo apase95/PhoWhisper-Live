@@ -1,5 +1,7 @@
 # Tài liệu PhoWhisper
 
+[English](README.md) · **Tiếng Việt**
+
 | Nhóm | Bắt đầu từ đâu? |
 | --- | --- |
 | **Sử dụng** | [Bắt đầu](guides/usage.vi.md) · [Giao diện Gradio](guides/local-app.vi.md) · [Tệp âm thanh dài](guides/longform.vi.md) |

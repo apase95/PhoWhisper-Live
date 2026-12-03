@@ -1,8 +1,10 @@
 # Kiến trúc đề xuất: PhoWhisperLive
 
-![Lớp streaming bao quanh PhoWhisper-small, từ micro qua WebSocket, bộ đệm và VAD đến partial và final](../assets/architecture/phowhisper-live-architecture.svg)
+[English](phowhisper-live.md) · **Tiếng Việt**
 
-[Bản SVG để chỉnh sửa](../assets/architecture/phowhisper-live-architecture.svg) · [Bản PNG 3200 × 1800 cho slide](../assets/architecture/phowhisper-live-architecture.png)
+![Lớp streaming bao quanh PhoWhisper-small, từ micro qua WebSocket, bộ đệm và VAD đến partial và final](../assets/architecture/phowhisper-live-architecture-vi.svg)
+
+[Bản SVG để chỉnh sửa](../assets/architecture/phowhisper-live-architecture-vi.svg) · [Bản PNG 3200 × 1800 cho slide](../assets/architecture/phowhisper-live-architecture.png)
 
 ## Cách đọc sơ đồ
 

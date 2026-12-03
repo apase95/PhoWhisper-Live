@@ -1,5 +1,7 @@
 # So sánh chế độ phiên âm small trước CT2
 
+[English](comparison.md) · **Tiếng Việt**
+
 > Phép đo lịch sử ở `a04fc72`. Xem [cách dùng hiện tại](../guides/usage.vi.md) và [lưu trữ](archive.vi.md).
 
 ## Viet-BUD500

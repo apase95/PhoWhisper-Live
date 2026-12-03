@@ -1,5 +1,7 @@
 # Triển khai Lambda CPU qua Function URL
 
+[English](deployment.md) · **Tiếng Việt**
+
 ## Phạm vi
 
 - Trang này mô tả nguyên mẫu **đồng bộ** đang có trong repo. Repo không tự tạo tài nguyên AWS; chưa đo tải CPU và độ trễ khởi động lạnh.

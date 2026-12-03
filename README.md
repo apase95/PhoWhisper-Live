@@ -1,27 +1,28 @@
 # PhoWhisper-Live
 
-[![Tài liệu](https://img.shields.io/badge/docs-Ti%E1%BA%BFng%20Vi%E1%BB%87t-blue?style=for-the-badge)](docs/README.vi.md)
-[![Snapshot v0.1](https://img.shields.io/badge/release-v0.1-blue?style=for-the-badge)](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1)
+**English** · [Tiếng Việt](README.vi.md)
 
-**PhoWhisper-Live hướng tới phiên âm tiếng Việt từ micro theo thời gian thực, dùng PhoWhisper-small trên CTranslate2.** Lớp streaming sẽ giải mã lại các cửa sổ âm thanh và gửi chữ tạm (`partial`) rồi chốt từng đoạn (`final`). Trọng số và kiến trúc encoder/decoder không đổi.
+[Documentation](docs/README.md) · [Latest release: v0.2](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.2) · [Live MVP roadmap](https://github.com/apase95/PhoWhisper-Live/milestone/1)
 
-> **Trạng thái:** phiên âm ngoại tuyến đã có. Next.js, WebSocket và triển khai AWS Live hiện là thiết kế, chưa có lệnh chạy Live hay số đo độ trễ trực tiếp.
+**PhoWhisper-Live aims to transcribe Vietnamese speech from a microphone in real time.** It uses PhoWhisper-small with CTranslate2. The streaming service will decode audio windows again as more sound arrives. It will send draft text (`partial`) and confirmed text (`final`) without changing the model weights or the encoder and decoder.
 
-![Thiết kế PhoWhisper-Live: phiên âm thanh, PhoWhisper-small CT2 và cập nhật bản chép](docs/assets/architecture/phowhisper-live-architecture.svg)
+> **Status:** Offline transcription works today. The Next.js interface, WebSocket service, and AWS Live setup are designs only. There is no live command or live latency result yet.
 
-## Tính năng
+![PhoWhisper-Live design: audio session, CT2 model, and transcript updates](docs/assets/architecture/phowhisper-live-architecture.svg)
 
-| Bạn muốn làm gì? | Dùng gì? | Trạng thái |
+## Features
+
+| What do you want to do? | Use | Status |
 | --- | --- | --- |
-| Phiên âm tệp tiếng Việt | `phowhisper --audio` hoặc `phowhisper.pipeline.transcribe` | Có sẵn, chạy ngoại tuyến |
-| Phiên âm bản ghi dài | `phowhisper-longform`, Silero VAD, JSON theo đoạn | Có sẵn; mốc thời gian là khoảng đoạn, không căn từng từ |
-| Thử với micro trên máy cá nhân | `phowhisper-app` (Gradio) | Có sẵn; ghi xong mới phiên âm, không phải streaming |
-| Hiển thị chữ khi đang nói | Next.js + TypeScript + AudioWorklet → WebSocket → FastAPI + CT2 | [Thiết kế Live](docs/architecture/phowhisper-live.vi.md) |
-| So sánh chất lượng Live với ngoại tuyến | Replay theo thời gian thực, độ trễ `partial`/`final`, WER/CER giữ dấu | Mốc phát triển tiếp theo |
+| Transcribe a Vietnamese file | `phowhisper --audio` or `phowhisper.pipeline.transcribe` | Available offline |
+| Transcribe a long recording | `phowhisper-longform` with Silero VAD | Available; times are chunk ranges, not word timings |
+| Try a microphone locally | `phowhisper-app` (Gradio) | Available; it transcribes after you finish recording |
+| See text while you speak | Next.js + TypeScript + AudioWorklet → WebSocket → FastAPI + CT2 | [Proposed design](docs/architecture/phowhisper-live.md) |
+| Compare live and offline results | Real-time replay, `partial`/`final` latency, WER/CER with Vietnamese accents | Planned |
 
-## Cài đặt
+## Installation
 
-**1. Clone repo và cài runtime Python.** Nên dùng Python 3.12 trong môi trường riêng.
+**1. Clone the repo and install the Python runtime.** Use a separate Python 3.12 environment.
 
 ```sh
 git clone https://github.com/apase95/PhoWhisper-Live.git
@@ -31,9 +32,9 @@ source .venv/bin/activate
 pip install -e .
 ```
 
-**2. Chuẩn bị artifact PhoWhisper-small CT2.** Runtime chỉ đọc model cục bộ, không tải trọng số khi suy luận. Có thể dùng artifact CT2 đã xác minh, hoặc chuyển snapshot HF cục bộ của `vinai/PhoWhisper-small` tại revision `a86b604c346caf7148c37512eafe783a16420adb`:
-
 <a id="prepare-a-model"></a>
+
+**2. Prepare PhoWhisper-small in CT2 format.** Use a trusted local CT2 directory, or convert an approved local Hugging Face snapshot of `vinai/PhoWhisper-small` at revision `a86b604c346caf7148c37512eafe783a16420adb`:
 
 ```sh
 pip install -e '.[ct2-conversion]'
@@ -42,35 +43,37 @@ python -m scripts.convert.convert_ct2 --source /approved/hf-small \
 export PHOWHISPER_CT2_MODEL_PATH=/models/ct2-small
 ```
 
-Giữ `conversion.json` và hash nguồn. CPU mặc định dùng INT8; đặt `PHOWHISPER_DEVICE=cuda` để dùng GPU với CUDA/cuDNN tương thích, mặc định FP16. Đường dẫn phải trỏ tới thư mục CT2, không phải file `.pt`. Khởi động lại tiến trình nếu thay artifact.
+Keep `conversion.json` and the source hashes. The runtime does not download weights. CPU defaults to INT8; set `PHOWHISPER_DEVICE=cuda` for FP16 with compatible CUDA/cuDNN libraries. Use a CT2 directory, not a `.pt` file. Restart the process after replacing the artifact.
 
-## Chạy nhanh
+## Quick start
 
 ```sh
 phowhisper --audio audio.wav
 phowhisper-longform --audio recording.wav --output transcript.json
 ```
 
-Muốn dùng giao diện cục bộ: `pip install -e '.[web]'`, rồi `phowhisper-app`. Muốn chấm bản chép: `phowhisper-evaluate pairs.jsonl`; mỗi dòng có `reference` và `hypothesis`. Xem [hướng dẫn sử dụng](docs/guides/usage.vi.md) và [benchmark](benchmarks/README.md).
+- For the local UI, run `pip install -e '.[web]'`, then `phowhisper-app`.
+- To score transcripts, run `phowhisper-evaluate pairs.jsonl`. Each line needs `reference` and `hypothesis`.
+- See the [usage guide](docs/guides/usage.md) and [benchmark tools](benchmarks/README.md).
 
-## Lộ trình Live
+## Live roadmap
 
-1. **Replay audio:** phát PCM16 mono 16 kHz theo tốc độ thật; đo WER/CER và độ trễ so với CT2 ngoại tuyến.
-2. **Phiên WebSocket:** FastAPI quản lý bộ đệm, VAD và lịch giải mã; `final` chốt một đoạn, `completed` chốt cả phiên.
-3. **Giao diện Next.js + TypeScript:** thu micro bằng AudioWorklet, kiểm tra thông điệp ở runtime và thay chữ tạm theo `segment_id`/`revision`.
-4. **AWS pilot:** thử tải và đo p95 trước khi mở rộng. [Thiết kế AWS Live](docs/deployment/diagrams/README.vi.md#phowhisperlive) tách frontend khỏi luồng WSS.
+1. **Replay audio:** send PCM16 mono at 16 kHz at its original speed. Measure latency and compare WER/CER with offline CT2.
+2. **Run a WebSocket session:** manage audio buffers, speech detection, and decode jobs. `final` closes one segment; `completed` ends the session.
+3. **Build the web UI:** record with AudioWorklet and use `segment_id`/`revision` to replace draft text safely.
+4. **Test the AWS pilot:** measure load and p95 latency before expanding access. The [AWS design](docs/deployment/diagrams/README.md#phowhisperlive) keeps the website apart from the audio connection.
 
-## Đọc thêm
+## Learn more
 
-- [Tài liệu tiếng Việt](docs/README.vi.md) · [Kiến trúc hệ thống](docs/architecture/architecture.vi.md) · [Giao thức Live](docs/architecture/phowhisper-live.vi.md#ui-và-hợp-đồng-websocket-v1).
-- [Huấn luyện ngoại tuyến](docs/training/local-training.vi.md) · [LoRA trên Kaggle](docs/training/kaggle-training.vi.md). Không cần PyTorch hay LoRA trong runtime Live.
-- [Lambda WAV đồng bộ](docs/deployment/deployment.vi.md) và `frontend/` được giữ để dùng luồng upload hiện có. [Bản v0.1](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1) là snapshot trước khi dọn mã: checkout `v0.1` để tái lập công cụ đã ngừng hỗ trợ.
+- [Current architecture](docs/architecture/architecture.md) · [Live protocol](docs/architecture/phowhisper-live.md#ui-and-websocket-v1).
+- [Offline training](docs/training/local-training.md) · [Kaggle LoRA](docs/training/kaggle-training.md). Neither runs inside the Live service.
+- [Current Lambda WAV upload](docs/deployment/deployment.md) · [v0.1 backup](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1) for retired experiments.
 
-## Kiểm thử và giấy phép
+## Tests and license
 
 ```sh
 pip install -e '.[dev,web,training,lora,conversion,ct2-conversion]'
 python -m pytest tests -q
 ```
 
-Kiểm thử tổng hợp không chứng minh chất lượng ASR hoặc SLA. Repo không kèm trọng số, corpus hay audio riêng. Xem [model card PhoWhisper-small](https://huggingface.co/vinai/PhoWhisper-small) trước khi phân phối artifact; repo hiện không có file `LICENSE` cho mã nguồn.
+Synthetic tests do not prove speech quality or a latency guarantee. The repository does not include model weights, datasets, or private recordings. Check the [PhoWhisper-small model card](https://huggingface.co/vinai/PhoWhisper-small) before distributing artifacts. This repo does not currently have a source-code `LICENSE` file.

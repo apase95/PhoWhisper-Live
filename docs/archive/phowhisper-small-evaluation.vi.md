@@ -1,5 +1,7 @@
 # Đánh giá base và small chính thức, không rescoring
 
+[English](phowhisper-small-evaluation.md) · **Tiếng Việt**
+
 > Đây là giao thức lịch sử ở `a04fc72`, không phải hướng dẫn triển khai CT2. Xem [cách khôi phục mã](archive.vi.md).
 
 ## Quyết định và kết quả

@@ -1,5 +1,7 @@
 # So sánh chế độ phiên âm trên VietMed100
 
+[English](vietmed-mode-comparison.md) · **Tiếng Việt**
+
 > Giao thức lịch sử ở `a04fc72`; runner đã ngừng hỗ trợ. Xem [lưu trữ mã](archive.vi.md) và [luồng huấn luyện hiện tại](../training/local-training.vi.md).
 
 ## Chạy lại ở môi trường lịch sử

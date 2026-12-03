@@ -1,5 +1,7 @@
 # Lưu trữ mã và tài liệu lịch sử
 
+[English](archive.md) · **Tiếng Việt**
+
 ## Khôi phục để đối chiếu
 
 - Revision lưu trữ: `a04fc72`. Mã cũ nằm trong lịch sử Git, không phải package song song. Lệnh cũ cần đúng môi trường tại revision đó; tài liệu này không chạy lại phép đo.
