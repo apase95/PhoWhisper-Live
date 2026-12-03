@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 # Dependency startup is outside unittest's logic-only execution timer.
-from phowhisper import pipeline, rescorer
+from phowhisper import pipeline
 from phowhisper.longform import LongFormConfig, Segment, plan_chunks, run_longform
 
 
@@ -47,42 +47,33 @@ class LongFormSmoke(unittest.TestCase):
                 self.assertTrue(all(0 < len(chunk) <= 25 * 16000 for chunk in chunks))
                 np.testing.assert_array_equal(np.concatenate(chunks), audio)
 
-    def test_retry_only_hard_chunks_and_context_reset(self):
+    def test_flagged_chunks_keep_text_and_reset_context(self):
         backend = Mock()
         backend.decode.side_effect = [[segment()], [segment(score=-2)], [segment()]]
-        retry = Mock(return_value="đã sửa")
-        config = LongFormConfig(rescore_hard=True, use_context=True, full_audio=False)
+        config = LongFormConfig(use_context=True, full_audio=False)
         result = run_longform(
             np.zeros(20 * 16000, np.float32),
             backend,
             [(0, 2), (3, 5), (15, 17)],
             config,
-            retry=retry,
         )
-        retry.assert_called_once()
         prompts = [
             call.kwargs["previous_text"] for call in backend.decode.call_args_list
         ]
         self.assertEqual(prompts, [None, "xin chào", None])
-        self.assertTrue(result.chunks[1].retried)
-        self.assertEqual(result.segments[1].text, "đã sửa")
-        self.assertEqual(result.segments[1].timestamp_source, "chunk")
+        self.assertEqual(result.segments[1].text, "xin chào")
         self.assertEqual(result.chunks[1].issues, ["low_logprob"])
 
-    def test_silence_empty_decode_and_retry_failure_are_visible(self):
+    def test_silence_and_empty_decode_are_visible(self):
         audio = np.zeros(4 * 16000, np.float32)
         backend = Mock()
         config = LongFormConfig(full_audio=False)
         self.assertEqual(run_longform(audio, backend, [], config).text, "")
         backend.decode.assert_not_called()
         backend.decode.return_value = []
-        retry = Mock(side_effect=RuntimeError("private model path"))
-        result = run_longform(
-            audio, backend, [(1, 3)], LongFormConfig(rescore_hard=True), retry
-        )
+        result = run_longform(audio, backend, [(1, 3)], config)
         self.assertEqual(result.chunks[0].issues, ["empty"])
-        self.assertEqual(result.chunks[0].retry_status, "failed")
-        self.assertNotIn("private", str(result.to_dict()))
+        self.assertEqual(result.text, "")
 
     def test_invalid_waveforms_rejected(self):
         for audio in (np.zeros((2, 2)), np.array([np.nan]), np.array([])):
@@ -209,62 +200,6 @@ class BackendSmoke(unittest.TestCase):
 
         with self.assertRaisesRegex(ValueError, "Native.*disabled"):
             longform.transcribe_longform(np.zeros(16000), backend="native")
-
-    def test_retry_prompt_limit_preserves_legacy_default(self):
-        tokenizer = Mock()
-        tokenizer.encode.return_value = list(range(500))
-        model = SimpleNamespace(
-            is_multilingual=True, num_languages=99, dims=SimpleNamespace(n_text_ctx=448)
-        )
-        with patch.object(
-            rescorer.whisper.tokenizer, "get_tokenizer", return_value=tokenizer
-        ):
-            self.assertEqual(len(rescorer.previous_prompt("context", model)), 223)
-            self.assertEqual(
-                rescorer.previous_prompt("context", model, max_tokens=64),
-                list(range(436, 500)),
-            )
-
-    def test_legacy_rescore_rejects_long_input_before_mel_computation(self):
-        from phowhisper import rescorer
-
-        with patch.object(rescorer.whisper, "log_mel_spectrogram") as mel:
-            with self.assertRaisesRegex(ValueError, "30 seconds"):
-                rescorer.extract_standard_mel(np.zeros(480001), Mock(device="cpu"))
-            mel.assert_not_called()
-
-    def test_strict_rescore_propagates_lm_failure(self):
-        from phowhisper import rescorer
-        import torch
-
-        candidates = [
-            {"text": "một", "avg_logprob": -1},
-            {"text": "hai", "avg_logprob": -1.1},
-        ]
-        with (
-            patch.object(
-                rescorer, "extract_standard_mel", return_value=torch.zeros(2, 2)
-            ),
-            patch.object(
-                rescorer,
-                "NBestDecodingTask",
-            ) as task,
-            patch.object(rescorer, "get_lm_model", side_effect=RuntimeError("offline")),
-        ):
-            task.return_value.run_nbest.return_value = [candidates]
-            with self.assertRaisesRegex(RuntimeError, "offline"):
-                rescorer.rescore_audio(
-                    "clip.wav",
-                    Mock(device="cpu"),
-                    confidence_threshold=None,
-                    strict=True,
-                )
-            self.assertEqual(
-                rescorer.rescore_audio(
-                    "clip.wav", Mock(device="cpu"), confidence_threshold=None
-                ),
-                "một",
-            )
 
 
 class CliSmoke(unittest.TestCase):

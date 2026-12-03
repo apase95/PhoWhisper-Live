@@ -36,8 +36,6 @@ class CT2RollbackSmoke(unittest.TestCase):
 
     def test_native_stays_disabled(self):
         with self.assertRaisesRegex(ValueError, "Native.*disabled"):
-            pipeline.transcribe("unused.wav", rescore=True)
-        with self.assertRaisesRegex(ValueError, "Native.*disabled"):
             longform.transcribe_longform(np.zeros(16000), backend="native")
 
     def test_cli_has_no_topic_flags(self):

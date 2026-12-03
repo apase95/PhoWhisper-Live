@@ -1,7 +1,6 @@
 """CT2-only local inference. Native Whisper and native/GPT-2 retry are disabled."""
 
 from functools import lru_cache
-import math
 import os
 from pathlib import Path
 
@@ -43,22 +42,14 @@ def get_model():
 
 def transcribe(
     audio_path,
-    time_stretch_rate=1.0,
-    rescore=False,
     beam_size=1,
-    confidence_threshold=None,
     condition_on_previous_text=False,
     previous_text=None,
 ):
     """CT2 public-style text. Use transcribe_longform for VAD/chunk intervals.
 
-    Old rescoring parameters remain only to reject unsupported native requests.
     Waveforms must already be finite mono floats at 16 kHz in [-1,1].
     """
-    if rescore:
-        raise ValueError("Native Whisper/GPT-2 rescoring is disabled; use CT2")
-    if not math.isfinite(time_stretch_rate) or time_stretch_rate != 1.0:
-        raise ValueError("Time stretching is disabled in the CT2 runtime")
     if not isinstance(beam_size, int) or beam_size < 1:
         raise ValueError("beam_size must be a positive integer")
     if isinstance(audio_path, (str, Path)):

@@ -1,6 +1,6 @@
 # Sơ đồ triển khai PhoWhisper trên AWS
 
-Xem [bảng rà soát từng asset và nguồn đối chiếu](audit.vi.md).
+Xem [thiết kế PhoWhisperLive](#phowhisperlive) hoặc [bảng rà soát từng asset](audit.vi.md). **Upload batch bên dưới là thiết kế tạm gác, không phải bước triển khai Live.**
 
 **Thiết kế mục tiêu cho beta theo lời mời**, không phải hạ tầng đã triển khai. Người dùng tải audio tối đa 5 phút và nhận transcript tiếng Việt dạng văn bản. Mã hiện tại vẫn dùng Function URL đồng bộ, chỉ nhận WAV tối đa 30 giây; xem [hướng dẫn hiện tại](../deployment.vi.md).
 

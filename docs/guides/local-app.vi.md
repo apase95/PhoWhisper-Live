@@ -27,9 +27,9 @@ phowhisper-app --port 7860
 
 1. Tải lên hoặc thu âm bằng micro. Micro cần quyền trình duyệt trong ngữ cảnh an toàn, thường là localhost hoặc HTTPS.
 2. Xem phổ Log-Mel và bấm **Transcribe**. Gradio lưu bản thu dạng WAV; callback yêu cầu tệp WAV có thật, đọc được và không rỗng.
-3. Đổi hoặc xóa âm thanh sẽ xóa kết quả cũ. **Clear** đặt lại đầu vào và tùy chọn rescoring. Giao diện không hiện lỗi nội bộ; nếu lỗi chung, kiểm tra artifact CT2 và cấu hình audio.
+3. Đổi hoặc xóa âm thanh sẽ xóa kết quả cũ. **Clear** đặt lại đầu vào và kết quả. Giao diện không hiện lỗi nội bộ; nếu lỗi chung, kiểm tra artifact CT2 và cấu hình audio.
 
-- Native/GPT-2 đã tắt. UI không áp các giới hạn PCM/dung lượng của Lambda; tệp dài vẫn tốn bộ nhớ. Dùng [chế độ tệp dài](longform.vi.md) nếu cần VAD và thông tin từng đoạn.
+- UI không áp các giới hạn PCM/dung lượng của Lambda; tệp dài vẫn tốn bộ nhớ. Dùng [chế độ tệp dài](longform.vi.md) nếu cần VAD và thông tin từng đoạn.
 - Analytics tắt; callback không ghi log đường dẫn, audio hay bản chép. Bộ nhớ đệm trình duyệt/Gradio và tệp tạm vẫn có thể tồn tại. Không dùng dữ liệu nhạy cảm trên máy dùng chung.
 
 ## Kiểm thử

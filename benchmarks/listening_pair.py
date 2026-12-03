@@ -7,7 +7,6 @@ waveform; the original audio remains unchanged.
 """
 
 import argparse
-from collections import Counter
 from dataclasses import asdict
 from datetime import datetime, timezone
 from importlib.metadata import version
@@ -155,7 +154,6 @@ def main():
     parser.add_argument("--mode", choices=("ct2-public", "ct2-longform"))
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--beam-size", type=int, choices=(1, 3, 5), default=1)
-    parser.add_argument("--decode-control", action="store_true")
     parser.add_argument(
         "--keep-going", action="store_true", help="Record failed samples and continue"
     )
@@ -181,8 +179,6 @@ def main():
         return
     if args.mode is None or args.repeats < 1:
         parser.error("Provide --mode and positive --repeats")
-    if args.decode_control and (args.mode != "ct2-longform" or args.beam_size != 1):
-        parser.error("--decode-control requires ct2-longform and beam1")
     rows = json.loads((args.output / "inputs.json").read_text())
     destination = args.output / args.mode
     destination.mkdir(exist_ok=False)
@@ -198,7 +194,7 @@ def main():
     import numpy as np
     import torch
     from faster_whisper.audio import decode_audio
-    from phowhisper.longform import CONTROL_POLICY, LongFormConfig, transcribe_longform
+    from phowhisper.longform import LongFormConfig, transcribe_longform
     from phowhisper.pipeline import get_backend, TEMPERATURES
 
     random.seed(42)
@@ -246,9 +242,7 @@ def main():
     backend = get_backend(str(args.ct2_model.resolve()), "cuda", "float16")
     torch.cuda.synchronize()
     load_seconds = time.perf_counter() - started
-    config = LongFormConfig(
-        beam_size=args.beam_size, decode_control=args.decode_control
-    )
+    config = LongFormConfig(beam_size=args.beam_size)
     warmup_audio = decode_audio(rows[0]["audio_path"], sampling_rate=16000)[
         : 16000 * 15
     ]
@@ -338,12 +332,6 @@ def main():
                 "hypothesis": result["text"],
                 "first_pass_hypothesis": first_pass,
                 "first_pass_metrics": score_pair(row["reference"], first_pass),
-                "retry_counts": dict(
-                    Counter(c["retry_status"] for c in result.get("chunks", []))
-                ),
-                "gated_chunks": sum(
-                    c.get("control") is not None for c in result.get("chunks", [])
-                ),
                 "reference_sha256": row["reference_sha256"],
                 "audio_sha256": row["audio_sha256"],
                 "duration": row["duration"],
@@ -408,7 +396,6 @@ def main():
         "failures": failures,
         "seed": 42,
         "seed_scope": "per recording before timed inference; reset independently of retries",
-        "decode_controller": dict(CONTROL_POLICY) if args.decode_control else None,
         "threads": 4,
         "context": False,
         "gpt2": False,

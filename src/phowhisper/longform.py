@@ -7,25 +7,11 @@ not streaming: the decoded waveform is resident in memory. No runtime downloads.
 from dataclasses import asdict, dataclass, field
 import math
 from pathlib import Path
-import re
 import zlib
 
 import numpy as np
 
 SAMPLE_RATE = 16000
-
-# Fixed exploratory policy: no reference-aware selection or learned confidence.
-CONTROL_POLICY = {
-    "version": "ct2-selective-v1",
-    "max_retry_fraction": 0.25,
-    "low_logprob": -0.35,
-    "short_seconds": 2.0,
-    "retry_beam_size": 5,
-    "retry_temperature": 0.0,
-    "min_logprob_gain": 0.08,
-    "min_length_ratio": 0.75,
-    "max_length_ratio": 1.25,
-}
 
 
 @dataclass(frozen=True)
@@ -37,22 +23,13 @@ class LongFormConfig:
     no_speech_threshold: float = 0.6
     max_compression_ratio: float = 2.4
     max_words_per_second: float = 6.0
-    rescore_hard: bool = False
     use_context: bool = False
     context_words: int = 32
     context_reset_seconds: float = 3.0
     beam_size: int = 1
-    decode_control: bool = False
     full_audio: bool = True
 
     def __post_init__(self):
-        if type(self.decode_control) is not bool or (
-            self.decode_control
-            and (self.beam_size != 1 or self.use_context or self.rescore_hard)
-        ):
-            raise ValueError(
-                "decode_control requires beam1, context off and native retry off"
-            )
         if type(self.beam_size) is not int or self.beam_size < 1:
             raise ValueError("beam_size must be a positive integer")
         numeric = (
@@ -97,9 +74,6 @@ class Chunk:
     start: float
     end: float
     issues: list[str] = field(default_factory=list)
-    retried: bool = False
-    retry_status: str = "not_requested"
-    control: dict | None = None
 
 
 @dataclass
@@ -109,20 +83,13 @@ class LongFormResult:
     chunks: list[Chunk]
     config: LongFormConfig
     speech_regions: list[tuple[float, float]] = field(default_factory=list)
-    first_pass_text: str | None = None
 
     @property
     def text(self):
         return " ".join(s.text.strip() for s in self.segments if s.text.strip())
 
     def to_dict(self):
-        return {
-            **asdict(self),
-            "text": self.text,
-            "decode_controller": dict(CONTROL_POLICY)
-            if self.config.decode_control
-            else None,
-        }
+        return {**asdict(self), "text": self.text}
 
 
 def plan_chunks(regions, duration, config):
@@ -238,141 +205,8 @@ def _offset_segments(decoded, start, end):
     ]
 
 
-def _decode_text(decoded):
-    return " ".join(s.text.strip() for s in decoded if s.text.strip())
-
-
-def _min_logprob(decoded):
-    scores = [s.avg_logprob for s in decoded if s.avg_logprob is not None]
-    return min(scores) if scores else None
-
-
-def _choose_retry(original, candidate, seconds, config):
-    before, after = _decode_text(original), _decode_text(candidate)
-    if not after:
-        return False, "empty_retry"
-    if " ".join(before.casefold().split()) == " ".join(after.casefold().split()):
-        return False, "unchanged"
-    if quality_issues(candidate, seconds, config):
-        return False, "retry_quality_flags"
-    if not before:
-        return True, "nonempty_recovery_unverified"
-    if re.findall(r"\d+(?:[.,]\d+)*", before) != re.findall(r"\d+(?:[.,]\d+)*", after):
-        return False, "digits_changed"
-    ratio = len(after.split()) / len(before.split())
-    if (
-        not CONTROL_POLICY["min_length_ratio"]
-        <= ratio
-        <= CONTROL_POLICY["max_length_ratio"]
-    ):
-        return False, "length_guard"
-    first_score, retry_score = _min_logprob(original), _min_logprob(candidate)
-    if first_score is None or retry_score is None:
-        return False, "score_unavailable"
-    if retry_score < first_score:
-        return False, "acoustic_not_better"
-    if quality_issues(original, seconds, config):
-        return True, "quality_flags_cleared_unverified"
-    if retry_score - first_score >= CONTROL_POLICY["min_logprob_gain"]:
-        return True, "score_margin_with_guards_unverified"
-    return False, "insufficient_score_gain"
-
-
-def _control_decode(audio, backend, passes, records, config):
-    """Reference-free, bounded two-pass CT2 control. Selection is heuristic only."""
-    flagged = []
-    for index, (decoded, record) in enumerate(zip(passes, records)):
-        reasons = list(record.issues)
-        score = _min_logprob(decoded)
-        if score is not None and score < CONTROL_POLICY["low_logprob"]:
-            reasons.append("uncertain")
-        if record.end - record.start <= CONTROL_POLICY["short_seconds"]:
-            reasons.append("short_chunk")
-        if reasons:
-            record.control = {
-                "reasons": reasons,
-                "first_pass_text": _decode_text(decoded),
-                "first_pass_avg_logprob": score,
-                "first_pass_segments": [asdict(s) for s in decoded],
-                "decision_reason": "budget_skipped",
-            }
-            record.retry_status = "budget_skipped"
-            flagged.append(index)
-    # Existing quality flags first, then number of signals, then lowest score.
-    ranked = sorted(
-        flagged,
-        key=lambda i: (
-            bool(records[i].issues),
-            len(records[i].control["reasons"]),
-            -(_min_logprob(passes[i]) or 0.0),
-        ),
-        reverse=True,
-    )
-    budget = (
-        max(1, math.floor(len(records) * CONTROL_POLICY["max_retry_fraction"]))
-        if records
-        else 0
-    )
-    for index in ranked[:budget]:
-        record = records[index]
-        record.retried = True
-        first, last = round(record.start * SAMPLE_RATE), round(record.end * SAMPLE_RATE)
-        chunk_audio = np.ascontiguousarray(audio[first:last], dtype=np.float32)
-        try:
-            candidate = [
-                s
-                for s in backend.decode(
-                    chunk_audio,
-                    previous_text=None,
-                    beam_size=CONTROL_POLICY["retry_beam_size"],
-                    temperature=CONTROL_POLICY["retry_temperature"],
-                )
-                if s.text.strip()
-            ]
-            _validate_decoded(candidate, record.end - record.start)
-            accepted, reason = _choose_retry(
-                passes[index], candidate, record.end - record.start, config
-            )
-            record.control.update(
-                {
-                    "candidate_text": _decode_text(candidate),
-                    "candidate_avg_logprob": _min_logprob(candidate),
-                    "candidate_issues": quality_issues(
-                        candidate, record.end - record.start, config
-                    ),
-                    "candidate_segments": [asdict(s) for s in candidate],
-                    "decision_reason": reason,
-                }
-            )
-            record.retry_status = (
-                "selected_unverified"
-                if accepted
-                else "unchanged"
-                if reason == "unchanged"
-                else "rejected"
-            )
-            if accepted:
-                passes[index] = candidate
-        except Exception as exc:
-            # Preserve the completed first pass; no exception paths/transcripts in logs.
-            record.retry_status = "failed"
-            record.control.update(
-                decision_reason="retry_failed", failure_type=type(exc).__name__
-            )
-    return [
-        s
-        for decoded, record in zip(passes, records)
-        for s in _offset_segments(decoded, record.start, record.end)
-    ]
-
-
-def run_longform(audio, backend, speech_regions, config, retry=None):
-    """Orchestrate already-detected speech. Backend timestamps are chunk-relative.
-
-    Retry is attempted once per flagged chunk. Original issues remain visible:
-    GPT-2 ranking cannot certify correctness. Failed/empty/repetitive retry keeps
-    the first pass. Retry text has only a chunk interval, not forced alignment.
-    """
+def run_longform(audio, backend, speech_regions, config):
+    """Decode each chunk once and retain its quality flags and sample offsets."""
     audio = np.asarray(audio)
     if (
         audio.ndim != 1
@@ -386,9 +220,7 @@ def run_longform(audio, backend, speech_regions, config, retry=None):
         )
     duration = len(audio) / SAMPLE_RATE
     chunks = plan_chunks(speech_regions, duration, config)
-    if config.rescore_hard and retry is None and chunks:
-        raise ValueError("rescore_hard requires a retry function")
-    segments, records, passes = [], [], []
+    segments, records = [], []
     context, previous_end = None, None
     for start, end in chunks:
         # Quantize once: output offsets correspond exactly to the decoded samples.
@@ -411,40 +243,17 @@ def run_longform(audio, backend, speech_regions, config, retry=None):
         ]
         _validate_decoded(decoded, end - start)
         issues = quality_issues(decoded, end - start, config)
-        record = Chunk(start, end, issues)
-        if issues and config.rescore_hard:
-            record.retried = True
-            try:
-                text = retry(chunk_audio, previous_text=prompt).strip()
-                candidate = [Segment(0, end - start, text, timestamp_source="chunk")]
-                if quality_issues(candidate, end - start, config):
-                    record.retry_status = "rejected"
-                else:
-                    decoded = candidate
-                    record.retry_status = "selected_unverified"
-            except Exception:
-                # No paths/transcripts/exception payloads in the public result.
-                record.retry_status = "failed"
         segments.extend(_offset_segments(decoded, start, end))
-        if config.decode_control:
-            passes.append(decoded)
-        records.append(record)
+        records.append(Chunk(start, end, issues))
         accepted = " ".join(s.text.strip() for s in decoded).strip()
-        # Never propagate a flagged chunk, even after a plausible text-only retry.
+        # Never propagate a flagged chunk.
         context = (
             " ".join(accepted.split()[-config.context_words :])[-256:]
             if not issues
             else None
         )
         previous_end = end
-    first_pass_text = " ".join(s.text.strip() for s in segments if s.text.strip())
-    if config.decode_control:
-        # All first passes finish before retries: no retry RNG/context contamination
-        # of later first-pass chunks, and budget goes to the highest-ranked flags.
-        segments = _control_decode(audio, backend, passes, records, config)
-    return LongFormResult(
-        duration, segments, records, config, list(speech_regions), first_pass_text
-    )
+    return LongFormResult(duration, segments, records, config, list(speech_regions))
 
 
 class FasterWhisperBackend:
@@ -523,7 +332,7 @@ def transcribe_longform(
     Timestamps describe chunk coverage, not word/utterance alignment.
     """
     config = config or LongFormConfig()
-    if backend != "faster-whisper" or config.rescore_hard:
+    if backend != "faster-whisper":
         raise ValueError("Native Whisper/GPT-2 is disabled; use CT2 without retry")
     from faster_whisper.audio import decode_audio
     from faster_whisper.vad import VadOptions, get_speech_timestamps

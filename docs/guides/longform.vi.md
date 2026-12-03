@@ -34,18 +34,10 @@ phowhisper-longform --audio recording.wav --output transcript.json
 - `timestamp_source="chunk"` là khoảng bao chính xác của **đoạn đầu vào**, không phải căn chỉnh câu/từ. Bỏ timestamp tổng hợp của backend text-only, vẫn kiểm tra mốc hữu hạn, đơn điệu và trong biên. Không tuyên bố căn chỉnh phụ đề nếu chưa kiểm chứng bằng nhãn thời gian hoặc aligner riêng.
 - Lượt timestamp-token trước đây từng trả 19,76 s cho đoạn 8,944 s và 2 s cho đoạn 1,68 s. Xem [lần chạy lại hai tệp](../../reports/ct2-0307-repair-20261117.md).
 
-## Bộ điều khiển giải mã thử nghiệm (mặc định tắt)
-
-- Cờ `--decode-control` hoặc `LongFormConfig(decode_control=True)` yêu cầu beam 1 và tắt ngữ cảnh. Không dùng prompt mới, hotword, native hay GPT-2.
-- Sau khi xong lượt đầu: gắn cờ chất lượng, logprob trung bình `< -0.35` hoặc đoạn `<= 2 s`. Ưu tiên cờ có sẵn, rồi số tín hiệu và điểm thấp. Ngân sách `floor(25% số đoạn)`, tối thiểu 1 nếu có đoạn. Chạy lại đúng khoảng âm thanh bằng beam 5, nhiệt độ 0, không fallback.
-- Bỏ kết quả rỗng/bất thường. Nếu bản gốc không rỗng, từ chối đổi chuỗi chữ số hoặc số từ ngoài 75–125%; cần điểm hợp lệ và hoặc hết cờ mà điểm không giảm, hoặc logprob tăng ít nhất 0,08. Cơ chế này không bảo vệ số viết bằng chữ; phục hồi từ bản rỗng chưa được kiểm chứng.
-- Lỗi giữ lượt đầu. JSON có `first_pass_text`, `chunks[].control`, điểm và lý do; `retry_status` gồm `selected_unverified`, `unchanged`, `rejected`, `failed`, `budget_skipped`.
-- **Kết quả 01/07/10:** WER 27,2454% → 27,2685%, thời gian +7,65%; 20 lượt thử lại chỉ chọn một bản thay đổi và bản đó sai hơn. Giữ mặc định tắt. Xem [báo cáo](../../reports/decode-control-worst3-20261117.md).
-
 ## Ngữ cảnh và kiểm tra kết quả
 
 - `--context` mặc định tắt. Chỉ lấy đuôi đoạn trước không có cờ, tối đa 32 từ tách khoảng trắng / 256 ký tự / 64 token Whisper. Đặt lại khi khoảng nghỉ ≥ 3 s hoặc đoạn có cờ. Ngữ cảnh có thể truyền lỗi.
-- Văn bản rỗng, logprob thấp, lặp, tốc độ từ cao hoặc xung đột VAD/no-speech là tín hiệu cần kiểm tra, không phải xác suất đúng. `--rescore-hard` đã bỏ; API từ chối `rescore_hard=True` hoặc backend native.
+- Văn bản rỗng, logprob thấp, lặp, tốc độ từ cao hoặc xung đột VAD/no-speech là tín hiệu cần kiểm tra, không phải xác suất đúng. Không còn `--decode-control`, `rescore_hard` hay các trường JSON liên quan đến lượt thử lại. Xem [thử nghiệm lịch sử](../../reports/decode-control-worst3-20261117.md); dùng tag `v0.1` nếu cần chạy lại.
 
 ## API và kiểm thử
 

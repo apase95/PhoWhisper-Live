@@ -12,7 +12,6 @@ def build_app():
     ) as demo:
         gr.Markdown(
             "# PhoWhisper CT2\nLocal WAV transcription with CTranslate2. "
-            "Native Whisper and GPT-2 rescoring are disabled. "
             "Audio and transcripts are processed locally; "
             "Gradio may retain temporary audio files on this machine."
         )
@@ -23,18 +22,15 @@ def build_app():
             label="WAV audio",
         )
         plot = gr.Plot(label="Log-Mel spectrogram")
-        rescore = gr.Checkbox(
-            value=False, interactive=False, label="Native/GPT-2 disabled (CT2 only)"
-        )
         button = gr.Button("Transcribe", variant="primary")
         transcript = gr.Textbox(label="Transcript", lines=8, interactive=False)
-        gr.ClearButton([audio, plot, transcript, rescore])
+        gr.ClearButton([audio, plot, transcript])
         audio.change(clear_outputs, outputs=[plot, transcript], queue=False).then(
             render_spectrogram, inputs=audio, outputs=plot
         )
         button.click(
             run_transcription,
-            inputs=[audio, rescore],
+            inputs=[audio],
             outputs=transcript,
             concurrency_limit=1,
             concurrency_id="local-inference",

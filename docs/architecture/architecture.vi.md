@@ -13,7 +13,7 @@
 
 ## Giới hạn
 
-- Không suy luận native Whisper, không tự tải trọng số, không quay về native hoặc GPT-2 khi CT2 lỗi. Tuỳ chọn GPT-2 trong Gradio đã tắt.
+- Không suy luận native Whisper, không tự tải trọng số, không quay về native hoặc GPT-2 khi CT2 lỗi.
 - `timestamp_source="chunk"` biểu thị khoảng bao của đoạn âm thanh, không phải căn chỉnh theo từ hoặc token thời gian.
 - Lambda không cho khách chọn model, thiết bị hay LM theo từng yêu cầu. Danh sách `Origin` không thay thế xác thực.
 - Gói runtime không chứa corpus, công cụ phát triển, báo cáo hay ứng dụng cũ. Gradio chỉ có trong extra `web`, không nằm trong image Lambda.

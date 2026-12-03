@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class MigrationSmoke(unittest.TestCase):
     def test_canonical_core_is_independent(self):
-        for name in ("pipeline", "rescorer", "audio_utils"):
+        for name in ("pipeline", "audio_utils"):
             tree = ast.parse((ROOT / "src/phowhisper" / (name + ".py")).read_text())
             for node in ast.walk(tree):
                 if isinstance(node, ast.ImportFrom):

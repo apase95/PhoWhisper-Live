@@ -37,11 +37,6 @@ def main():
         action="store_true",
         help="Short context from unflagged neighboring chunks only",
     )
-    parser.add_argument(
-        "--decode-control",
-        action="store_true",
-        help="Experimental bounded CT2 retry controller; context must be off",
-    )
     parser.add_argument("--max-chunk-seconds", type=float, default=25)
     parser.add_argument(
         "--padding-seconds", type=float, help="Audio retained around speech"
@@ -74,7 +69,6 @@ def main():
             max_chunk_seconds=args.max_chunk_seconds,
             full_audio=args.full_audio,
             use_context=args.context,
-            decode_control=args.decode_control,
             **chunk_overrides,
         )
     except ValueError as exc:

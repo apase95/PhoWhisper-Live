@@ -42,12 +42,8 @@ class CT2RuntimeSmoke(unittest.TestCase):
     def test_native_and_native_retry_fail_before_any_model_load(self):
         with self.assertRaisesRegex(ValueError, "Native.*disabled"):
             longform.transcribe_longform(np.zeros(16000), backend="native")
-        with self.assertRaisesRegex(ValueError, "Native.*disabled"):
-            longform.transcribe_longform(
-                np.zeros(16000), config=longform.LongFormConfig(rescore_hard=True)
-            )
         with patch.object(pipeline, "get_model") as loader:
-            with self.assertRaisesRegex(ValueError, "Native.*disabled"):
+            with self.assertRaises(TypeError):
                 pipeline.transcribe("unused.wav", rescore=True)
             loader.assert_not_called()
 

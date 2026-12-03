@@ -174,7 +174,7 @@ def main():
         if rate != 16000:
             raise ValueError("Unexpected sampling rate")
         if args.mode == "native-public":
-            return transcribe(audio, rescore=False, condition_on_previous_text=False)
+            return transcribe(audio, condition_on_previous_text=False)
         if args.mode == "ct2-public":
             segments, _ = backend.model.transcribe(
                 audio,

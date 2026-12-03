@@ -6,6 +6,11 @@
 - Xem một tệp: `git show a04fc72:path/to/file`.
 - Liệt kê thư mục: `git ls-tree -r --name-only a04fc72 -- benchmarks/runners benchmarks/audits tools`.
 
+## Snapshot trước khi chuyển hướng Live
+
+- [Release v0.1](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1) giữ rescoring GPT-2, bộ điều khiển decode thử nghiệm và script kích hoạt `.pt`. Checkout tag để chạy lại; không cài các công cụ đó vào runtime Live.
+- [Thiết kế upload batch 5 phút](../deployment/diagrams/README.vi.md#cấu-hình-beta-cho-upload) được giữ để tham khảo, không nằm trong lộ trình Live.
+
 ## Báo cáo và quyết định
 
 | Tài liệu | Chủ đề |
@@ -45,7 +50,7 @@ và `tests/integration/test_{dynamic_gating,gpt2_prefix_smoke}.py`.
 | --- | --- |
 | Runtime / đánh giá | `phowhisper.*`, `evaluation.quality` |
 | Chuẩn bị dữ liệu | `scripts/data/download_viet_bud500_subset.py`, `scripts/data/normalize_benchmark_references.py` (chỉ văn bản; không bảo đảm chất lượng audio/đánh giá) |
-| Công cụ | `scripts/convert/convert_phowhisper.py`, `scripts/models/activate_small.py`, `scripts/env/check_environment.py` |
+| Công cụ | `scripts/convert/convert_phowhisper.py` (đối chứng native ngoại tuyến), `scripts/env/check_environment.py` |
 | Tiện ích benchmark | `benchmarks/metrics.py`, `benchmarks/checkpoints.py` |
 
 - Khôi phục `requirements-benchmark.txt` và `requirements-benchmark-effective.lock` theo revision lưu trữ nếu cần môi trường cũ.

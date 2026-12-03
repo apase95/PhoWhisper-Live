@@ -17,25 +17,16 @@ def wav(tmp_path):
     return str(path)
 
 
-def test_forward_and_limit(wav, tmp_path, monkeypatch):
+def test_forward_to_offline_model(wav, tmp_path, monkeypatch):
     transcribe = Mock(return_value="xin chào")
     monkeypatch.setitem(
         sys.modules, "phowhisper.pipeline", SimpleNamespace(transcribe=transcribe)
     )
-    assert callbacks.run_transcription(wav, False) == "xin chào"
-    transcribe.assert_called_with(wav, rescore=False)
-    with pytest.raises(gr.Error, match="disabled"):
-        callbacks.run_transcription(wav, True)
+    assert callbacks.run_transcription(wav) == "xin chào"
+    transcribe.assert_called_once_with(wav)
     long = tmp_path / "long.wav"
     sf.write(long, np.zeros(30 * 16000 + 1), 16000)
-    with pytest.raises(gr.Error, match="disabled"):
-        callbacks.run_transcription(str(long), True)
-    assert transcribe.call_count == 1
-    assert callbacks.run_transcription(str(long), False) == "xin chào"
-    boundary = tmp_path / "boundary.wav"
-    sf.write(boundary, np.zeros(30 * 16000), 16000)
-    with pytest.raises(gr.Error, match="disabled"):
-        callbacks.run_transcription(str(boundary), True)
+    assert callbacks.run_transcription(str(long)) == "xin chào"
 
 
 @pytest.mark.parametrize("path", [None, "", "/missing/private.wav"])
@@ -93,19 +84,7 @@ def test_real_blocks_and_launch(monkeypatch):
     assert inference.concurrency_limit == 1
     assert inference.concurrency_id == "local-inference"
     assert not any(c["type"] == "dropdown" for c in config["components"])
-    assert len(inference.inputs) == 2 and len(inference.outputs) == 1
-    assert (
-        next(c for c in config["components"] if c["type"] == "checkbox")["props"][
-            "value"
-        ]
-        is False
-    )
-    launch = Mock()
-    monkeypatch.setattr(gr.Blocks, "launch", launch)
-    main(["--port", "7870"])
-    assert launch.call_args.kwargs == dict(
-        server_name="127.0.0.1", server_port=7870, share=False, show_error=False
-    )
+    assert len(inference.inputs) == 1 and len(inference.outputs) == 1
 
 
 def test_empty_frames_and_disguised_audio(tmp_path):

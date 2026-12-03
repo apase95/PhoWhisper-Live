@@ -4,7 +4,7 @@
 | --- | --- |
 | **Sử dụng** | [Bắt đầu](guides/usage.vi.md) · [Giao diện Gradio](guides/local-app.vi.md) · [Tệp âm thanh dài](guides/longform.vi.md) |
 | **Kiến trúc** | [Hệ thống hiện tại](architecture/architecture.vi.md) · [Thiết kế PhoWhisperLive](architecture/phowhisper-live.vi.md) |
-| **Triển khai** | [Lambda hiện tại](deployment/deployment.vi.md) · [Thư viện sơ đồ AWS: upload và Live](deployment/diagrams/README.vi.md) |
+| **Triển khai** | [Lambda hiện tại](deployment/deployment.vi.md) · [Sơ đồ AWS Live](deployment/diagrams/README.vi.md#phowhisperlive) |
 | **Huấn luyện** | [Tinh chỉnh ngoại tuyến](training/local-training.vi.md) · [Thử nghiệm LoRA trên Kaggle](training/kaggle-training.vi.md) |
 | **Đánh giá** | [Nguồn dữ liệu tiếng Việt cho âm thanh dài](evaluation/longform-datasets.vi.md) |
 | **Lưu trữ** | [Mã và tài liệu lịch sử](archive/archive.vi.md) |

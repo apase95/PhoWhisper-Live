@@ -24,10 +24,10 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(options["beam_size"], 1)
         self.assertNotIn("fp16", options)
 
-    def test_native_rescore_and_stretch_rejected_before_load(self):
+    def test_retired_options_are_not_accepted(self):
         with patch.object(pipeline, "get_model") as model:
             for kwargs in ({"rescore": True}, {"time_stretch_rate": 0.9}):
-                with self.assertRaises(ValueError):
+                with self.assertRaises(TypeError):
                     pipeline.transcribe("unused.wav", **kwargs)
             model.assert_not_called()
 

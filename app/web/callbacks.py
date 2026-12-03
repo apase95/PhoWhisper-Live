@@ -47,15 +47,13 @@ def render_spectrogram(path):
             plt.close(number)
 
 
-def run_transcription(path, rescore=False):
+def run_transcription(path):
     """CT2 only; reject disabled native rescoring before model loading."""
     _require_wav(path)
-    if rescore:
-        raise gr.Error("Native/GPT-2 rescoring is disabled. Use CT2 mode.")
     try:
         from phowhisper.pipeline import transcribe
 
-        return transcribe(path, rescore=rescore)
+        return transcribe(path)
     except Exception:
         raise gr.Error(
             "Transcription failed. Check local model setup and WAV input."

@@ -1,173 +1,76 @@
-# PhoWhisper-small
+# PhoWhisper-Live
 
-Vietnamese speech recognition with **PhoWhisper-small on CTranslate2 (CT2)**.
-Native Whisper inference and native/GPT-2 rescoring are temporarily disabled;
-there is no native fallback. Training/conversion remain offline tools.
+[![Tài liệu](https://img.shields.io/badge/docs-Ti%E1%BA%BFng%20Vi%E1%BB%87t-blue?style=for-the-badge)](docs/README.vi.md)
+[![Snapshot v0.1](https://img.shields.io/badge/release-v0.1-blue?style=for-the-badge)](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1)
 
-The runtime uses faster-whisper/CTranslate2 only; GGML is not used.
-The upstream starting model is `vinai/PhoWhisper-small`, revision
-`a86b604c346caf7148c37512eafe783a16420adb`. Architecture checks verify the small
-shape, not the origin or quality of its weights.
+**PhoWhisper-Live hướng tới phiên âm tiếng Việt từ micro theo thời gian thực, dùng PhoWhisper-small trên CTranslate2.** Lớp streaming sẽ giải mã lại các cửa sổ âm thanh và gửi chữ tạm (`partial`) rồi chốt từng đoạn (`final`). Trọng số và kiến trúc encoder/decoder không đổi.
 
-[Tài liệu tiếng Việt](docs/README.vi.md)
+> **Trạng thái:** phiên âm ngoại tuyến đã có. Next.js, WebSocket và triển khai AWS Live hiện là thiết kế, chưa có lệnh chạy Live hay số đo độ trễ trực tiếp.
 
-## Install
+![Thiết kế PhoWhisper-Live: phiên âm thanh, PhoWhisper-small CT2 và cập nhật bản chép](docs/assets/architecture/phowhisper-live-architecture.svg)
 
-Use a separate Python environment. Python 3.12 is the deployment target.
-PyAV handles file decoding; CT2 GPU inference needs compatible CUDA/cuDNN libraries.
+## Tính năng
+
+| Bạn muốn làm gì? | Dùng gì? | Trạng thái |
+| --- | --- | --- |
+| Phiên âm tệp tiếng Việt | `phowhisper --audio` hoặc `phowhisper.pipeline.transcribe` | Có sẵn, chạy ngoại tuyến |
+| Phiên âm bản ghi dài | `phowhisper-longform`, Silero VAD, JSON theo đoạn | Có sẵn; mốc thời gian là khoảng đoạn, không căn từng từ |
+| Thử với micro trên máy cá nhân | `phowhisper-app` (Gradio) | Có sẵn; ghi xong mới phiên âm, không phải streaming |
+| Hiển thị chữ khi đang nói | Next.js + TypeScript + AudioWorklet → WebSocket → FastAPI + CT2 | [Thiết kế Live](docs/architecture/phowhisper-live.vi.md) |
+| So sánh chất lượng Live với ngoại tuyến | Replay theo thời gian thực, độ trễ `partial`/`final`, WER/CER giữ dấu | Mốc phát triển tiếp theo |
+
+## Cài đặt
+
+**1. Clone repo và cài runtime Python.** Nên dùng Python 3.12 trong môi trường riêng.
 
 ```sh
-pip install -e '.[dev]'
-# Only for offline training/conversion:
-pip install -e '.[training,ct2-conversion]'
+git clone https://github.com/apase95/PhoWhisper-Live.git
+cd PhoWhisper-Live
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -e .
 ```
 
-The Lambda boundary accepts only PCM WAV. PyTorch/OpenAI Whisper are no longer
-runtime dependencies; optional historical conversion/rescore tools may use them.
-Model weights and datasets are not included in this package.
+**2. Chuẩn bị artifact PhoWhisper-small CT2.** Runtime chỉ đọc model cục bộ, không tải trọng số khi suy luận. Có thể dùng artifact CT2 đã xác minh, hoặc chuyển snapshot HF cục bộ của `vinai/PhoWhisper-small` tại revision `a86b604c346caf7148c37512eafe783a16420adb`:
 
-## Prepare a model
-
-Provision an approved local CT2 artifact before inference. Convert a local HF
-snapshot explicitly; inference never downloads weights:
+<a id="prepare-a-model"></a>
 
 ```sh
+pip install -e '.[ct2-conversion]'
 python -m scripts.convert.convert_ct2 --source /approved/hf-small \
   --output /models/ct2-small --quantization float32
 export PHOWHISPER_CT2_MODEL_PATH=/models/ct2-small
 ```
 
-Keep source hashes and `conversion.json`. The repository's default local path is
-`models/official/ct2-preparation-20261116/ct2-small-fp32`, already provisioned on
-this workstation. `PHOWHISPER_MODEL_PATH` and native `.pt` files are not used.
+Giữ `conversion.json` và hash nguồn. CPU mặc định dùng INT8; đặt `PHOWHISPER_DEVICE=cuda` để dùng GPU với CUDA/cuDNN tương thích, mặc định FP16. Đường dẫn phải trỏ tới thư mục CT2, không phải file `.pt`. Khởi động lại tiến trình nếu thay artifact.
 
-## Transcribe
+## Chạy nhanh
 
 ```sh
 phowhisper --audio audio.wav
-```
-
-```python
-from phowhisper.pipeline import transcribe
-
-text = transcribe("audio.wav")
-```
-
-- CPU is the default. Set `PHOWHISPER_DEVICE=cuda` explicitly for a local GPU.
-- Set `PHOWHISPER_CT2_MODEL_PATH` to an approved local CT2 directory.
-- Compute type defaults to CPU INT8 or CUDA FP16; override with
-  `PHOWHISPER_COMPUTE_TYPE` when supported.
-- A worker caches its CT2 backend. Restart after changing artifact contents.
-- `rescore=True` and native long-form backends are rejected, not silently ignored.
-- The ordinary API is CT2 public-style text-only; use long-form for VAD/chunks.
-
-## Optional long-form inference
-
-VAD and chunking are included in the CT2 runtime:
-
-```sh
 phowhisper-longform --audio recording.wav --output transcript.json
 ```
 
-This file-based pipeline adds bundled Silero VAD and bounded chunks. CT2 decodes
-text-only with temperature fallback; timestamps are **original-file chunk
-intervals**, explicitly `timestamp_source="chunk"`, not aligned words/subtitles.
-`--context` remains opt-in. Native/GPT-2 retry is disabled. Use
-`--ct2-model /models/ct2-small` to override the environment path.
-See [setup, conversion, limitations and checks](docs/guides/longform.vi.md), and the
-[dataset shortlist](docs/evaluation/longform-datasets.vi.md) (no datasets downloaded).
-[VietMed100 GPU measurements](reports/ct2-vietmed100-20261116.md) cover short-clip
-CT2/native speed and quality, not long-form validation or guaranteed conversion
-parity. VAD chunking is not exposed by the Lambda handler or local browser UI.
+Muốn dùng giao diện cục bộ: `pip install -e '.[web]'`, rồi `phowhisper-app`. Muốn chấm bản chép: `phowhisper-evaluate pairs.jsonl`; mỗi dòng có `reference` và `hypothesis`. Xem [hướng dẫn sử dụng](docs/guides/usage.vi.md) và [benchmark](benchmarks/README.md).
 
-## Optional local browser UI
+## Lộ trình Live
 
-Install `pip install -e '.[web]'`, then run `phowhisper-app` or `python -m app`.
-The restored Gradio UI supports WAV upload/microphone recording, a spectrogram,
-CT2 transcription with the native/GPT-2 control disabled. It binds only to `127.0.0.1`
-and never creates a public share link. See [local app](docs/guides/local-app.vi.md) for
-environment setup, local snapshots and privacy.
-This is separate from the static `frontend/` and is excluded from the Lambda image.
+1. **Replay audio:** phát PCM16 mono 16 kHz theo tốc độ thật; đo WER/CER và độ trễ so với CT2 ngoại tuyến.
+2. **Phiên WebSocket:** FastAPI quản lý bộ đệm, VAD và lịch giải mã; `final` chốt một đoạn, `completed` chốt cả phiên.
+3. **Giao diện Next.js + TypeScript:** thu micro bằng AudioWorklet, kiểm tra thông điệp ở runtime và thay chữ tạm theo `segment_id`/`revision`.
+4. **AWS pilot:** thử tải và đo p95 trước khi mở rộng. [Thiết kế AWS Live](docs/deployment/diagrams/README.vi.md#phowhisperlive) tách frontend khỏi luồng WSS.
 
-## Local train, validation and test
+## Đọc thêm
 
-Use explicit, disjoint JSON manifests and a local HF small snapshot:
+- [Tài liệu tiếng Việt](docs/README.vi.md) · [Kiến trúc hệ thống](docs/architecture/architecture.vi.md) · [Giao thức Live](docs/architecture/phowhisper-live.vi.md#ui-và-hợp-đồng-websocket-v1).
+- [Huấn luyện ngoại tuyến](docs/training/local-training.vi.md) · [LoRA trên Kaggle](docs/training/kaggle-training.vi.md). Không cần PyTorch hay LoRA trong runtime Live.
+- [Lambda WAV đồng bộ](docs/deployment/deployment.vi.md) và `frontend/` được giữ để dùng luồng upload hiện có. [Bản v0.1](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1) là snapshot trước khi dọn mã: checkout `v0.1` để tái lập công cụ đã ngừng hỗ trợ.
+
+## Kiểm thử và giấy phép
 
 ```sh
-phowhisper-train --model /models/hf-small \
-  --train /data/train.json --validation /data/dev.json \
-  --output /runs/small-01 --device cpu --epochs 3
-python -m training.local.evaluate --run /runs/small-01 \
-  --test /data/test.json --output /runs/small-01/test-report.json
-```
-
-Training selects the best checkpoint using validation loss only. The final test
-is a separate action and does not change model selection. See
-[local training](docs/training/local-training.vi.md) for audio requirements, resume,
-split-overlap checks, provenance and conversion.
-
-For existing transcript pairs, run quality-only evaluation:
-
-```sh
-phowhisper-evaluate pairs.jsonl
-```
-
-Each JSONL row has `reference` and `hypothesis` strings. This command reports
-WER/CER; it does not run inference or measure latency.
-
-## Production boundary
-
-The repository includes a Lambda Function URL handler, CPU Dockerfile and a
-small static frontend. The default image uses CT2 CPU and contains no native Whisper, training code or GPT-2.
-Supply approved model artifacts before building it.
-
-The current API accepts base64 mono 16-bit PCM WAV at 16 kHz, up to 30 seconds.
-It does not implement long-audio jobs or S3 uploads. The frontend does not provide
-authentication; configure a real authenticated gateway or signed caller before
-private use. CORS is not authentication.
-
-See [deployment](docs/deployment/deployment.vi.md) for artifact checks, ECR, IAM, limits,
-concurrency and privacy. CPU capacity and cold start have **not** been measured
-for this deployment. No AWS resources are created by these files.
-
-## Source layout
-
-```text
-src/phowhisper/   Inference, GPT-2 rescoring and Lambda boundary
-training/local/  Offline training and final test evaluation
-evaluation/      Transcript-pair WER/CER
-scripts/         Data preparation, conversion and model activation
-deploy/          CPU Lambda image and dependency pins
-frontend/        Static browser UI
-app/             Optional local Gradio UI (web extra)
-tests/           Supported unit and integration checks
-benchmarks/      Retained metric helpers, manifests and annotations
-docs/            Current guides and archive index
-```
-
-For the current LoRA pilot, see [Kaggle training](docs/training/kaggle-training.vi.md).
-Legacy Kaggle workflows, `src.*`/`tools.*` wrappers and historical experiment
-runners are retired. Their source is recoverable from Git; see
-[archive](docs/archive/archive.vi.md). Historical reports remain in `reports/` and
-`outputs/`. They are not measurements of this deployment or evidence that a
-new fine-tuned model is better. Old reproduction commands belong to their
-recorded revision, not the current package.
-
-## Development checks
-
-```sh
+pip install -e '.[dev,web,training,lora,conversion,ct2-conversion]'
 python -m pytest tests -q
-ruff format --check src training evaluation scripts tests benchmarks
-git diff --check
 ```
 
-Ruff is pinned to `0.14.5`. It currently enforces formatting only; semantic lint
-rules are not enabled. Tests use small fixtures and mocks, not model downloads
-or real training. Artifact parity, actual ASR quality and deployment capacity
-must be verified separately before release.
-
-## Licenses
-
-Review the [PhoWhisper-small model card](https://huggingface.co/vinai/PhoWhisper-small)
-and [Vietnamese GPT-2 model card](https://huggingface.co/NlpHUST/gpt2-vietnamese).
-The repository has no source LICENSE file; do not assume an MIT license.
+Kiểm thử tổng hợp không chứng minh chất lượng ASR hoặc SLA. Repo không kèm trọng số, corpus hay audio riêng. Xem [model card PhoWhisper-small](https://huggingface.co/vinai/PhoWhisper-small) trước khi phân phối artifact; repo hiện không có file `LICENSE` cho mã nguồn.
