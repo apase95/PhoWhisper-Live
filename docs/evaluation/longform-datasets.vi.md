@@ -1,19 +1,13 @@
 # Đề xuất dataset tiếng Việt cho benchmark long-form
 
-> **Cập nhật sau khi đọc metadata thực:** xem [metadata audit](../reports/dataset-metadata-review.md).
-> YODAS2 vi000 có5.947 video ID được khai báo dài5–10 phút, nhưng caption mẫu
-> kiểm tra có nhiều trường hợp rỗng/thưa/trộn ngôn ngữ, không phải gold ASR sẵn.
-> ML4USpeech có nguồn podcast cụ thể, song thiếu transcript/license rõ ràng và
-> CSV duration chỉ bao phủ95/159 WAV. Không nguồn nào đã được xác nhận cung cấp
-> sẵn10–20 mẫu social5–10 phút cùng gold reference. Phần dưới là shortlist ban
-> đầu; ưu tiên/khoảng trống thông tin cũ được thay thế bởi audit trên. Chưa tải audio.
+## Phạm vi và kết quả kiểm tra metadata
 
-**Phạm vi:** chỉ tìm nguồn và đọc dataset card/API metadata công khai. Không tải
-file audio, shard/parquet, transcript dataset, không decode, không chạy benchmark.
-Chưa chọn ra 10–20 file cụ thể và chưa xác nhận thời lượng thực của từng file.
-Đọc README/metadata qua HTTP không đồng nghĩa đã có quyền sử dụng mọi recording.
+- Chỉ đọc dataset card và metadata công khai; chưa tải audio, shard/Parquet hay corpus bản chép, chưa giải mã hay chạy benchmark. Xem [báo cáo metadata](../../reports/dataset-metadata-review.md).
+- **YODAS2 `vi000`:** 5.947 video ID khai báo dài 5–10 phút, nhưng caption kiểm tra có mẫu rỗng, thưa hoặc trộn ngôn ngữ. Không coi caption là bản tham chiếu chuẩn.
+- **ML4USpeech:** có nguồn podcast, nhưng chưa rõ bản chép và giấy phép; metadata thời lượng chỉ phủ 95/159 WAV.
+- Chưa nguồn nào được xác nhận có sẵn 10–20 bản ghi tiếng Việt đời thường dài 5–10 phút kèm tham chiếu tốt. Chưa xác nhận thời lượng thực hoặc quyền sử dụng từng bản ghi.
 
-## Ưu tiên theo domain xã hội / lời nói thường ngày
+## Ưu tiên cho lời nói thường ngày
 
 **Chọn YODAS2 `vi000` làm nguồn ưu tiên số 1 để lập shortlist**, không chọn
 VietMed làm benchmark chính cho domain này. YODAS2 là kho đa chủ đề: có video
@@ -43,7 +37,7 @@ Nếu không có quyền/reference phù hợp, recording nội bộ có consent 
 thủ công đúng domain tốt hơn việc buộc dùng một corpus y tế sẵn có.
 
 VietMed100 đã được benchmark riêng cho runtime CT2, không phải bằng chứng phù
-hợp social; xem [kết quả short-clip](../reports/ct2-vietmed100-20261116.md).
+hợp social; xem [kết quả short-clip](../../reports/ct2-vietmed100-20261116.md).
 Không tải thêm bất kỳ dataset social nào trong bước giải thích/lập shortlist.
 
 ## 1. YODAS2 — ưu tiên số 1

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="364" viewBox="0 0 800 364" role="img" aria-labelledby="sequence-upload-worker-title sequence-upload-worker-desc" id="sequence-upload-worker-root">
+<title id="sequence-upload-worker-title">Xử lý tác vụ upload</title><desc id="sequence-upload-worker-desc">Worker giữ lease, đọc phiên bản S3 đã gắn và ghi kết quả trước khi ACK.</desc>
+<defs>
+      <style>#sequence-upload-worker-root { color: #2d3142; font-family: system-ui,sans-serif; }
+      #sequence-upload-worker-root figure { margin:0;overflow-x:auto }</style><pattern id="sequence-upload-worker-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".8" fill="#d8dade"/></pattern><marker id="sequence-upload-worker-tip" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#4f5d75"/></marker><marker id="sequence-upload-worker-warm" markerWidth="7" markerHeight="6" refX="6.5" refY="3" orient="auto-start-reverse"><path d="M0 0L7 3L0 6Z" fill="#bf4520"/></marker></defs>
+<rect width="800" height="364" fill="#f5f5f5"/><rect width="800" height="364" fill="url(#sequence-upload-worker-dots)" opacity=".55"/>
+<line x1="104" y1="88" x2="104" y2="344" stroke="#bfc0c0" stroke-dasharray="4 5"/>
+<line x1="400" y1="88" x2="400" y2="344" stroke="#bfc0c0" stroke-dasharray="4 5"/>
+<line x1="696" y1="88" x2="696" y2="344" stroke="#bfc0c0" stroke-dasharray="4 5"/>
+<line x1="104" y1="112" x2="400" y2="112" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#sequence-upload-worker-tip)"/>
+<rect x="201.6" y="86" width="100.80000000000001" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<line x1="400" y1="154" x2="696" y2="154" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#sequence-upload-worker-tip)"/>
+<rect x="505.0" y="128" width="86.0" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<line x1="400" y1="196" x2="104" y2="196" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#sequence-upload-worker-tip)"/>
+<rect x="168.3" y="170" width="167.4" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<path d="M 400 238 L 368 238 Q 360 238 360 246 L 360 246 Q 360 254 368 254 L 400 254" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#sequence-upload-worker-tip)"/>
+<line x1="400" y1="280" x2="696" y2="280" fill="none" stroke="#bf4520" stroke-width="1.5" marker-end="url(#sequence-upload-worker-warm)"/>
+<rect x="497.6" y="254" width="100.80000000000001" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<line x1="400" y1="322" x2="104" y2="322" fill="none" stroke="#4f5d75" stroke-width="1.5" marker-end="url(#sequence-upload-worker-tip)" stroke-dasharray="5 4"/>
+<rect x="190.5" y="296" width="123.0" height="18" rx="2" fill="#f5f5f5" stroke="none"/>
+<rect x="40" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
+<rect x="336" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
+<rect x="632" y="48" width="128" height="40" rx="8" fill="#fff" stroke="#4f5d75"/>
+<text x="24" y="28" text-anchor="start" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">THIẾT KẾ AWS BETA</text>
+<text x="104.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">S3 / SQS</text>
+<text x="400.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">Lambda CT2</text>
+<text x="696.0" y="73.0" text-anchor="middle" font-family="system-ui, sans-serif" font-size="16" font-weight="600" fill="#2d3142">DynamoDB</text>
+<text x="252.0" y="100" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Giao sự kiện</text>
+<text x="548.0" y="142" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Nhận lease</text>
+<text x="252.0" y="184" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">Đọc đúng phiên bản S3</text>
+<text x="350" y="245" text-anchor="end" font-family="system-ui, sans-serif" font-size="14" font-weight="400" fill="#2d3142">Giải mã · VAD · CT2</text>
+<text x="548.0" y="268" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#bf4520">Ghi bản chép</text>
+<text x="252.0" y="310" text-anchor="middle" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#4f5d75">ACK sau khi lưu</text>
+</svg>

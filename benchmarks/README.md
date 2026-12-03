@@ -1,7 +1,7 @@
 # Retained benchmark assets
 
 Historical runners, cached-evaluation commands, audits and report generators are
-retired. See [the archive index](../docs/archive.md) for Git recovery instructions.
+retired. See [the archive index](../docs/archive/archive.vi.md) for Git recovery instructions.
 Reports, annotations and manifests remain historical evidence; cleanup does not
 rerun or revalidate their measurements.
 

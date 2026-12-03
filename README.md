@@ -9,6 +9,8 @@ The upstream starting model is `vinai/PhoWhisper-small`, revision
 `a86b604c346caf7148c37512eafe783a16420adb`. Architecture checks verify the small
 shape, not the origin or quality of its weights.
 
+[Tài liệu tiếng Việt](docs/README.vi.md)
+
 ## Install
 
 Use a separate Python environment. Python 3.12 is the deployment target.
@@ -72,8 +74,8 @@ text-only with temperature fallback; timestamps are **original-file chunk
 intervals**, explicitly `timestamp_source="chunk"`, not aligned words/subtitles.
 `--context` remains opt-in. Native/GPT-2 retry is disabled. Use
 `--ct2-model /models/ct2-small` to override the environment path.
-See [setup, conversion, limitations and checks](docs/longform.md), and the
-[dataset shortlist](docs/longform-datasets.md) (no datasets downloaded).
+See [setup, conversion, limitations and checks](docs/guides/longform.vi.md), and the
+[dataset shortlist](docs/evaluation/longform-datasets.vi.md) (no datasets downloaded).
 [VietMed100 GPU measurements](reports/ct2-vietmed100-20261116.md) cover short-clip
 CT2/native speed and quality, not long-form validation or guaranteed conversion
 parity. VAD chunking is not exposed by the Lambda handler or local browser UI.
@@ -83,7 +85,7 @@ parity. VAD chunking is not exposed by the Lambda handler or local browser UI.
 Install `pip install -e '.[web]'`, then run `phowhisper-app` or `python -m app`.
 The restored Gradio UI supports WAV upload/microphone recording, a spectrogram,
 CT2 transcription with the native/GPT-2 control disabled. It binds only to `127.0.0.1`
-and never creates a public share link. See [local app](docs/local-app.md) for
+and never creates a public share link. See [local app](docs/guides/local-app.vi.md) for
 environment setup, local snapshots and privacy.
 This is separate from the static `frontend/` and is excluded from the Lambda image.
 
@@ -101,7 +103,7 @@ python -m training.local.evaluate --run /runs/small-01 \
 
 Training selects the best checkpoint using validation loss only. The final test
 is a separate action and does not change model selection. See
-[local training](docs/local-training.md) for audio requirements, resume,
+[local training](docs/training/local-training.vi.md) for audio requirements, resume,
 split-overlap checks, provenance and conversion.
 
 For existing transcript pairs, run quality-only evaluation:
@@ -124,7 +126,7 @@ It does not implement long-audio jobs or S3 uploads. The frontend does not provi
 authentication; configure a real authenticated gateway or signed caller before
 private use. CORS is not authentication.
 
-See [deployment](docs/deployment.md) for artifact checks, ECR, IAM, limits,
+See [deployment](docs/deployment/deployment.vi.md) for artifact checks, ECR, IAM, limits,
 concurrency and privacy. CPU capacity and cold start have **not** been measured
 for this deployment. No AWS resources are created by these files.
 
@@ -143,10 +145,10 @@ benchmarks/      Retained metric helpers, manifests and annotations
 docs/            Current guides and archive index
 ```
 
-For the current LoRA pilot, see [Kaggle training](docs/kaggle-training.md).
+For the current LoRA pilot, see [Kaggle training](docs/training/kaggle-training.vi.md).
 Legacy Kaggle workflows, `src.*`/`tools.*` wrappers and historical experiment
 runners are retired. Their source is recoverable from Git; see
-[archive](docs/archive.md). Historical reports remain in `reports/` and
+[archive](docs/archive/archive.vi.md). Historical reports remain in `reports/` and
 `outputs/`. They are not measurements of this deployment or evidence that a
 new fine-tuned model is better. Old reproduction commands belong to their
 recorded revision, not the current package.

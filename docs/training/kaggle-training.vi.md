@@ -32,7 +32,7 @@ weights với run liên tục, không chỉ kiểm tra file tồn tại.
 
 ## 2. Chuẩn bị input, chưa bật GPU
 
-### Base model
+### Model gốc
 
 Dùng snapshot HF gốc, chứa `config.json`, `model.safetensors`, tokenizer,
 preprocessor và generation config. Có thể dùng snapshot đã có tại:
@@ -45,7 +45,7 @@ models/official/ct2-preparation-20261116/hf-small/
 không dùng CT2 `model.bin`. Trainer chỉ nhận Whisper-small (768, 12 encoder và
 12 decoder layers), chỉ load file local, không tự download checkpoint.
 
-### Dataset pilot
+### Tập dữ liệu thử nghiệm
 
 **Trước tiên kiểm tra quyền sử dụng nguồn và xử lý/cloud upload.** ViMD ghi
 CC BY-NC-ND-4.0; private storage không thay thế điều khoản. Script bắt buộc xác
@@ -102,7 +102,7 @@ Script decode bằng SoundFile, downmix mono, resample 16 kHz, xuất WAV PCM16;
 utterance >30 giây hoặc transcript >448 tokens. Không truncate nhãn/cắt audio.
 Giữ clip IDs, speaker/region, duration, hashes và source/revision trong provenance.
 
-Output hoàn chỉnh:
+### Kết quả chuẩn bị dữ liệu
 
 ```text
 vimd-pilot-55m/
@@ -126,7 +126,7 @@ Repo có thay đổi chưa commit: clone GitHub hoặc `git archive HEAD` sẽ b
 
 ```bash
 zip -r /tmp/phowhisper-kaggle-code.zip \
-  training requirements-lora.txt notebooks docs/kaggle-training.md \
+  training requirements-lora.txt notebooks docs/training/kaggle-training.vi.md \
   tests/unit/test_lora.py tests/unit/test_local_training.py \
   -x '*/__pycache__/*'
 ```
@@ -140,13 +140,13 @@ Chọn GPU, bật Internet cho pip nếu chưa attach wheels. Notebook kiểm tr
 và CUDA thực tế; không mặc định Kaggle luôn cấp T4/quota. Dùng một GPU ngay cả khi
 được cấp hai T4: `CUDA_VISIBLE_DEVICES=0` phải đặt trước import Torch.
 
-## 4. Smoke và train
+## 4. Kiểm thử nhanh và huấn luyện
 
 Notebook tự chạy synthetic CPU tests, rồi một **batch thật trên GPU**: kiểm tra AMP
 loss/gradient hữu hạn, frozen base không có gradient, adapter có optimizer update;
 report peak allocated CUDA memory. Không lưu weights smoke vào base model.
 
-Lệnh tương đương:
+### Lệnh tương đương
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 python -m training.lora smoke \
@@ -162,11 +162,14 @@ CUDA_VISIBLE_DEVICES=0 python -m training.lora train \
   --device cuda --epochs 5 --batch 4 --accumulation 2 --learning-rate 1e-4
 ```
 
-Recipe: freeze base/encoder, decoder self/cross-attention q/v LoRA r=4, alpha=8,
-dropout=0.05; tắt SpecAugment. T4 dùng FP16, không BF16. Effective batch=8; nếu OOM
-thì bắt đầu **run mới** với batch=2/accumulation=4, smoke lại. Không dùng DDP/QLoRA
-hoặc gradient checkpointing nếu chưa cần. CUDA_VISIBLE_DEVICES bắt buộc khi thấy
-nhiều GPU. CPU fallback: `--device cpu`, không AMP.
+### Cấu hình thử nghiệm
+
+| Mục | Thiết lập |
+| --- | --- |
+| LoRA | Đóng băng model gốc/encoder. Chỉ thêm LoRA vào q/v của self-attention và cross-attention phía decoder: r=4, alpha=8, dropout=0,05. Tắt SpecAugment. |
+| GPU | T4 dùng FP16, không BF16. Đặt `CUDA_VISIBLE_DEVICES` nếu thấy nhiều GPU. Không cần DDP/QLoRA hoặc gradient checkpointing. |
+| Batch | Hiệu dụng 8; nếu hết bộ nhớ, tạo lượt mới với batch 2 và accumulation 4, rồi kiểm thử lại. |
+| CPU | `--device cpu`, không AMP. |
 
 LR 1e-4 là điểm bắt đầu cho pilot, không phải giá trị đã tối ưu. Đo vài chục steps
 để dự toán thời gian; chưa có benchmark training T4. Dataset nhỏ dễ overfit.
@@ -176,7 +179,7 @@ mỗi epoch. Decoding greedy, Vietnamese/transcribe, max length 448. WER/CER dù
 text + jiwer default transforms; không so trực tiếp với benchmark có normalization
 khác. Test không tham gia selection.
 
-## 5. Test, resume, lưu output
+## 5. Chấm test, tiếp tục và lưu kết quả
 
 Sau khi chọn best, đo test cho adapter và baseline với cùng pipeline:
 
@@ -211,7 +214,7 @@ download bản sao. Interactive `/kaggle/working` không phải persistent stora
 Notebook lưu thêm `pip freeze` khi train hoàn tất. Không public dữ liệu/adapter khi
 chưa xác nhận quyền.
 
-## 6. Merge và deploy là bước riêng
+## 6. Hợp nhất adapter và triển khai
 
 ```bash
 python -m training.lora merge --model /path/to/original-hf-small \

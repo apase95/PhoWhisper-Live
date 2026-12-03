@@ -81,7 +81,7 @@ Lần tải base đầu tiên bị ngắt bởi timeout của công cụ sau 120
 
 - [Dev comparison](../outputs/benchmarks/official-base-small-dev250-20261109/comparison.json), summaries: `base/base-20261109T163007Z/summary.json`, `small/small-20261109T163114Z/summary.json` dưới cùng thư mục dev.
 - [Holdout comparison](../outputs/benchmarks/official-base-small-holdout500-20261109/comparison.json), summaries: `base/base-20261109T163325Z/summary.json`, `small/small-20261109T163613Z/summary.json` dưới cùng thư mục holdout. Mỗi run giữ `predictions.jsonl` bên cạnh summary.
-- [Artifact quyết định máy đọc](../configs/evaluations/phowhisper-base-small-vietbud500.json); [giao thức và lệnh rerun](../docs/phowhisper-small-evaluation.md).
+- Artifact quyết định lịch sử: `git show a04fc72:configs/evaluations/phowhisper-base-small-vietbud500.json`; [giao thức và lệnh rerun](../docs/archive/phowhisper-small-evaluation.vi.md).
 
 Lệnh rerun từ repository root, dùng đúng checkpoint đã đo; thư mục output mới phải chưa tồn tại (không chạy các lệnh này trong tác vụ tài liệu):
 
