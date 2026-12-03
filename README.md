@@ -69,11 +69,15 @@ phowhisper-longform --audio recording.wav --output transcript.json
 - [Offline training](docs/training/local-training.md) · [Kaggle LoRA](docs/training/kaggle-training.md). Neither runs inside the Live service.
 - [Current Lambda WAV upload](docs/deployment/deployment.md) · [v0.1 backup](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1) for retired experiments.
 
-## Tests and license
+## Tests
 
 ```sh
 pip install -e '.[dev,web,training,lora,conversion,ct2-conversion]'
 python -m pytest tests -q
 ```
 
-Synthetic tests do not prove speech quality or a latency guarantee. The repository does not include model weights, datasets, or private recordings. Check the [PhoWhisper-small model card](https://huggingface.co/vinai/PhoWhisper-small) before distributing artifacts. This repo does not currently have a source-code `LICENSE` file.
+Synthetic tests do not prove speech quality or a latency guarantee. The repository does not include model weights, datasets, or private recordings.
+
+## License
+
+Project-owned source code is under the [MIT License](LICENSE). This does not change the licenses of third-party code, dependencies, images, icons, or benchmark data and annotations. [VinAI PhoWhisper-small](https://huggingface.co/vinai/PhoWhisper-small) is listed as BSD 3-Clause. Keep applicable notices and check the original terms before distributing model artifacts or third-party material.

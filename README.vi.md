@@ -68,11 +68,15 @@ Muốn dùng giao diện cục bộ: `pip install -e '.[web]'`, rồi `phowhispe
 - [Huấn luyện ngoại tuyến](docs/training/local-training.vi.md) · [LoRA trên Kaggle](docs/training/kaggle-training.vi.md). Không cần PyTorch hay LoRA trong runtime Live.
 - [Lambda WAV đồng bộ](docs/deployment/deployment.vi.md) và `frontend/` được giữ để dùng luồng upload hiện có. [Bản v0.1](https://github.com/apase95/PhoWhisper-Live/releases/tag/v0.1) là snapshot trước khi dọn mã: checkout `v0.1` để tái lập công cụ đã ngừng hỗ trợ.
 
-## Kiểm thử và giấy phép
+## Kiểm thử
 
 ```sh
 pip install -e '.[dev,web,training,lora,conversion,ct2-conversion]'
 python -m pytest tests -q
 ```
 
-Kiểm thử tổng hợp không chứng minh chất lượng ASR hoặc SLA. Repo không kèm trọng số, corpus hay audio riêng. Xem [model card PhoWhisper-small](https://huggingface.co/vinai/PhoWhisper-small) trước khi phân phối artifact; repo hiện không có file `LICENSE` cho mã nguồn.
+Kiểm thử tổng hợp không chứng minh chất lượng ASR hoặc SLA. Repo không kèm trọng số, corpus hay audio riêng.
+
+## Giấy phép
+
+Mã nguồn do dự án sở hữu được cấp theo [giấy phép MIT](LICENSE). Giấy phép này không thay đổi điều khoản của mã, thư viện, hình ảnh, biểu tượng hoặc dữ liệu và chú thích benchmark từ bên thứ ba. [PhoWhisper-small của VinAI](https://huggingface.co/vinai/PhoWhisper-small) được công bố theo BSD 3-Clause. Hãy giữ lại các thông báo bắt buộc và kiểm tra điều khoản gốc trước khi phân phối model hoặc tài liệu bên thứ ba.
