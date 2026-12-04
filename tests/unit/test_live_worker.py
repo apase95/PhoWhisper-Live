@@ -46,3 +46,32 @@ def test_slow_worker_discards_late_partial_and_preserves_final():
             await worker.close()
 
     asyncio.run(run())
+
+
+def test_decoder_failure_isolated_from_other_session():
+    async def run():
+        def decoder(window):
+            if window.pcm == b"\0\0":
+                raise ValueError("synthetic decode failure")
+            return "Xin chào"
+
+        worker = Worker(decoder)
+        worker.start()
+        broken, healthy = Results(worker), Results(worker)
+        try:
+            broken.submit(Window(1, 1, 0, b"\0\0", True))
+            await asyncio.wait_for(broken.failed.wait(), 1)
+            assert broken.error_code == "worker_failed"
+            broken.close()
+            healthy.submit(Window(1, 1, 0, b"\x01\0", True))
+            healthy.drain()
+            assert (await asyncio.wait_for(healthy.queue.get(), 1))["type"] == "final"
+            assert (await asyncio.wait_for(healthy.queue.get(), 1))[
+                "type"
+            ] == "completed"
+        finally:
+            broken.close()
+            healthy.close()
+            await worker.close()
+
+    asyncio.run(run())
