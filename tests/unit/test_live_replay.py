@@ -1,6 +1,8 @@
 import pytest
 
 pytest.importorskip("jiwer")
+pytest.importorskip("jsonschema")
+pytest.importorskip("websockets")
 from benchmarks.live_replay import digest, errors
 
 
