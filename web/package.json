@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"dev":"next dev","build":"next build","test":"tsx --test live.test.ts"},"dependencies":{"next":"^16.2.10","react":"^19.2.7","react-dom":"^19.2.7"},"devDependencies":{"@types/node":"^24","@types/react":"^19","typescript":"^5.9","tsx":"^4.21"}}
