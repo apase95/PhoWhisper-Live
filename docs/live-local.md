@@ -7,3 +7,16 @@ The local server admits two sockets, queues up to four final jobs plus one pendi
 ## Microphone UI
 
 With Node.js ≥20.9, run `npm --prefix protocol ci`, `npm --prefix web ci`, then `npm --prefix web run dev`. Open `http://localhost:3000` in desktop Chrome and grant microphone access. Click **Bắt đầu**, speak, pause for a final, then click **Dừng** and wait for **Đã hoàn tất**. `npm --prefix web run build` writes the static export to `web/out/`; serve it on port 3000 for the default Origin. This app does not proxy the WebSocket. `NEXT_PUBLIC_LIVE_WS` is a build-time endpoint override, not a credential.
+
+## Replay
+
+Use the same CT2 directory, decode flags and `PHOWHISPER_DEVICE`/`PHOWHISPER_COMPUTE_TYPE` as the server. From the repository root:
+
+```sh
+export PYTHONPATH=src:.
+DIGEST=$(python benchmarks/live_replay.py --digest)
+python benchmarks/live_replay.py --artifact-sha256 "$DIGEST" \
+  --manifest /local/approved.json --output /local/replay.json --concurrency 2
+```
+
+The manifest is `{"samples":[{"id":"opaque-1","audio":"clip.wav","reference":"…","speech_onset_s":0.3,"speech_end_s":2.8}]}`. Offsets are optional labels; latency is missing rather than estimated if offsets are absent. This is replay-client receive latency, **not** Chrome display latency. Boundary counts flag insertions/deletions near joins, not proven segmentation errors. Use `--server-pid` on Linux for sampled peak RSS; queue peak is since service start, so restart the local server for a clean benchmark. Keep the manifest, reference text, audio and detailed reports private. See [beta gates](https://github.com/apase95/PhoWhisper-Live/issues/9) and issue #10 for approval before reporting quality.

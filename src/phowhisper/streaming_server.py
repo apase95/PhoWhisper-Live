@@ -12,9 +12,10 @@ import numpy as np
 from fastapi import FastAPI, WebSocket
 from starlette.websockets import WebSocketDisconnect
 
+from phowhisper.live_artifact import digest
 from phowhisper.live_session import Session, Silero
 from phowhisper.live_worker import Overloaded, Results, Worker, decode
-from phowhisper.pipeline import transcribe
+from phowhisper.pipeline import model_path, runtime_options, transcribe
 from protocol import SETTINGS, VALIDATOR, allows, valid_pcm
 
 
@@ -42,10 +43,15 @@ def create_app(
     cfg = SETTINGS | (limits or {})
     worker = Worker(decoder)
     active = 0
+    identity = {}
 
     @asynccontextmanager
     async def lifespan(app):
         if warmup:
+            identity.update(
+                artifact_sha256=await asyncio.to_thread(digest, model_path()),
+                device=runtime_options(),
+            )
             await asyncio.to_thread(transcribe, np.zeros(16000, dtype=np.float32))
             await asyncio.to_thread(vad)
         worker.start()
@@ -56,7 +62,7 @@ def create_app(
 
     @app.get("/ready")
     async def ready():
-        return {"ready": True, "queue_peak": worker.peak}
+        return {"ready": True, "queue_peak": worker.peak, **identity}
 
     def sec(key):
         return cfg[key] / 1000
