@@ -6,7 +6,7 @@ The local server admits two sockets, queues up to four final jobs plus one pendi
 
 ## Microphone UI
 
-With Node.js ≥20.9, run `npm --prefix protocol ci`, `npm --prefix web ci`, then `npm --prefix web run dev`. Open `http://localhost:3000` in desktop Chrome and grant microphone access. Click **Bắt đầu**, speak, pause for a final, then click **Dừng** and wait for **Đã hoàn tất**. `npm --prefix web run build` writes the static export to `web/out/`; serve it on port 3000 for the default Origin. This app does not proxy the WebSocket. `NEXT_PUBLIC_LIVE_WS` is a build-time endpoint override, not a credential.
+With Node.js ≥20.9, run `npm --prefix protocol ci`, `npm --prefix web ci`, then `npm --prefix web run dev`. Open `http://localhost:3000` in desktop Chrome and grant microphone access. Click **Start**, speak Vietnamese, pause for a final, then click **Stop** and wait for **Completed**. Controls and messages are English; transcript content stays Vietnamese. `npm --prefix web run build` writes the static export to `web/out/`; serve it on port 3000 for the default Origin. This app does not proxy the WebSocket. `NEXT_PUBLIC_LIVE_WS` is a build-time endpoint override, not a credential.
 
 For automated desktop Chrome E2E with an approved local WAV, start the server and static app, then run from the repo root:
 
