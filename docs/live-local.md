@@ -30,7 +30,9 @@ docker build -f deploy/Dockerfile.live -t phowhisper-live:local .
 MODEL_DIR=$(realpath models/official/ct2-preparation-20261116/ct2-small-fp32)
 export PHOWHISPER_CT2_MODEL_PATH="$MODEL_DIR"
 DIGEST=$(PYTHONPATH=src:. python benchmarks/live_replay.py --digest)
-docker run --rm --name phowhisper-live-local --network host \
+docker run --rm --init --name phowhisper-live-local --network host \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+  --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,src=$MODEL_DIR,dst=/model,readonly" \
   -e PHOWHISPER_LIVE_ARTIFACT_SHA256="$DIGEST" phowhisper-live:local
 ```
@@ -44,4 +46,4 @@ npm --prefix web run test:e2e -- /private/chrome-mic.wav 87.5 /private/live-e2e
 
 Use PCM WAV with enough leading and trailing silence and set the second argument to the number of PCM seconds to send before pressing Stop (less than the fake microphone file length). Set `CHROME_BIN` if needed. The script saves four screenshots and browser-clock timings. The first-partial timer starts at the first outbound PCM, **not** annotated speech onset. Screenshots can contain private text; never commit or attach unredacted images to a public PR.
 
-For the automated container integrity, readiness, restart and clean-stop smoke (port 8765 must be free), run `sh deploy/smoke-live-container.sh "$MODEL_DIR" "$DIGEST"` from the repository root after building the image.
+For the automated container integrity, readiness, Origin rejection, WebSocket completion before and after restart, and clean-stop smoke (port 8765 must be free), run `sh deploy/smoke-live-container.sh "$MODEL_DIR" "$DIGEST"` from the repository root after building the image.
