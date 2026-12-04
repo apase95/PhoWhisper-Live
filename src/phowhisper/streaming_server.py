@@ -140,6 +140,7 @@ def create_app(
             deadline = monotonic() + sec("max_session_ms")
             idle = monotonic() + sec("idle_timeout_ms")
             draining = False
+            auto_drain = False
 
             def drain():
                 nonlocal draining, deadline
@@ -154,16 +155,17 @@ def create_app(
             failed = task(result.failed.wait())
             while True:
                 until = deadline if draining else min(idle, deadline)
+                if monotonic() >= until:
+                    if draining:
+                        raise ProtocolError("timeout")
+                    auto_drain = True
+                    drain()
+                    continue
                 done, _ = await asyncio.wait(
                     {incoming, outgoing, failed},
                     timeout=max(0, until - monotonic()),
                     return_when=asyncio.FIRST_COMPLETED,
                 )
-                if not done:
-                    if draining:
-                        raise ProtocolError("timeout")
-                    drain()
-                    continue
                 if failed in done:
                     raise ProtocolError(result.error_code)
                 if incoming in done:
@@ -172,9 +174,12 @@ def create_app(
                     if event["type"] == "websocket.disconnect":
                         return
                     pcm = event.get("bytes")
-                    if draining:
+                    if auto_drain:
+                        # Input already in flight after server expiry cannot cancel the flush.
+                        pass
+                    elif draining:
                         raise ProtocolError("bad_state")
-                    if pcm is not None:
+                    elif pcm is not None:
                         if len(pcm) > cfg["max_frame_bytes"]:
                             raise ProtocolError("too_large")
                         if not valid_pcm("streaming", len(pcm)):

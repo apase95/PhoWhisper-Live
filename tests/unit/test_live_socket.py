@@ -104,3 +104,79 @@ def test_origin_capacity_disconnect_and_slow_worker():
                 release.set()
     finally:
         release.set()
+
+
+def test_non_reading_socket_times_out_and_releases_slot():
+    import asyncio
+    import json
+
+    async def run():
+        app = create_app(
+            local=True,
+            warmup=False,
+            vad=lambda: lambda _: False,
+            slots=1,
+            limits={"send_timeout_ms": 20},
+        )
+        scope = dict(
+            type="websocket",
+            path="/ws/live",
+            root_path="",
+            scheme="ws",
+            query_string=b"",
+            headers=[(b"origin", b"http://localhost:3000")],
+            client=("127.0.0.1", 1234),
+            server=("127.0.0.1", 8765),
+            asgi={"version": "3.0"},
+        )
+
+        def receiver():
+            messages = iter(
+                [
+                    {"type": "websocket.connect"},
+                    {"type": "websocket.receive", "text": json.dumps(START)},
+                    {"type": "websocket.receive", "text": json.dumps(STOP)},
+                ]
+            )
+
+            async def receive():
+                event = next(messages, None)
+                if event is None:
+                    await asyncio.Future()
+                return event
+
+            return receive
+
+        async def blocked_send(event):
+            if (
+                event["type"] == "websocket.send"
+                and json.loads(event["text"])["type"] != "ready"
+            ):
+                await asyncio.Future()
+
+        observed = []
+
+        async def healthy_send(event):
+            if event["type"] == "websocket.send":
+                observed.append(json.loads(event["text"])["type"])
+
+        async with app.router.lifespan_context(app):
+            await asyncio.wait_for(app(scope.copy(), receiver(), blocked_send), 1)
+            await asyncio.wait_for(app(scope.copy(), receiver(), healthy_send), 1)
+        assert observed == ["ready", "completed"]
+
+    asyncio.run(run())
+
+
+def test_server_age_drains_inflight_pcm():
+    import time
+
+    with client(limits={"max_session_ms": 25}) as c, connect(c) as w:
+        start(w)
+        w.send_bytes(b"\0\x10" * 512)
+        deadline = time.monotonic() + 0.05
+        while time.monotonic() < deadline:
+            w.send_bytes(b"\0\x10" * 64)
+            time.sleep(0.002)
+        assert w.receive_json()["type"] == "final"
+        assert w.receive_json()["type"] == "completed"
