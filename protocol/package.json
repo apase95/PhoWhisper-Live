@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"test":"tsx --test validate.test.ts"},"dependencies":{"ajv":"8.18.0"},"devDependencies":{"tsx":"4.21.0"}}

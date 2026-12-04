@@ -1,0 +1,237 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "audio_format"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "start"
+        },
+        "audio_format": {
+          "type": "object",
+          "required": [
+            "encoding",
+            "sample_rate",
+            "channels"
+          ],
+          "properties": {
+            "encoding": {
+              "const": "pcm_s16le"
+            },
+            "sample_rate": {
+              "const": 16000
+            },
+            "channels": {
+              "const": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "access_token": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "stop"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "session_id",
+        "max_frame_bytes",
+        "max_session_ms"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "ready"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "max_frame_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_session_ms": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "session_id"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "completed"
+        },
+        "session_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "code"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "enum": [
+            "bad_message",
+            "bad_state",
+            "unauthorized",
+            "token_expired",
+            "bad_origin",
+            "too_large",
+            "timeout",
+            "overloaded",
+            "worker_failed"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "segment_id",
+        "revision",
+        "start_sample",
+        "end_sample",
+        "text"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "partial"
+        },
+        "segment_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start_sample": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_sample": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "v",
+        "type",
+        "segment_id",
+        "revision",
+        "start_sample",
+        "end_sample",
+        "text"
+      ],
+      "properties": {
+        "v": {
+          "const": 1,
+          "type": "integer"
+        },
+        "type": {
+          "const": "final"
+        },
+        "segment_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "start_sample": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_sample": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 16384
+        }
+      },
+      "additionalProperties": false
+    }
+  ]
+}

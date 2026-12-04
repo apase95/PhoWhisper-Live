@@ -1,0 +1,56 @@
+{
+  "max_frame_bytes": 6400,
+  "max_message_bytes": 16384,
+  "max_session_ms": 600000,
+  "start_timeout_ms": 5000,
+  "idle_timeout_ms": 15000,
+  "drain_timeout_ms": 10000,
+  "send_timeout_ms": 2000,
+  "close_codes": {
+    "bad_message": 4400,
+    "bad_state": 4400,
+    "unauthorized": 4401,
+    "token_expired": 4401,
+    "bad_origin": 4403,
+    "too_large": 4409,
+    "timeout": 4408,
+    "overloaded": 4429,
+    "worker_failed": 1011
+  },
+  "states": {
+    "await_start": {
+      "client": [
+        "start"
+      ],
+      "server": [
+        "error"
+      ]
+    },
+    "await_ready": {
+      "client": [],
+      "server": [
+        "ready",
+        "error"
+      ]
+    },
+    "streaming": {
+      "client": [
+        "pcm",
+        "stop"
+      ],
+      "server": [
+        "partial",
+        "final",
+        "error"
+      ]
+    },
+    "draining": {
+      "client": [],
+      "server": [
+        "final",
+        "completed",
+        "error"
+      ]
+    }
+  }
+}
