@@ -89,3 +89,36 @@ def test_replay_keeps_admission_error_separate_from_missing_events():
         assert not report["completed"] and report["stop_to_completed_s"] is None
 
     asyncio.run(run())
+
+
+def test_replay_flags_completion_before_all_pcm_was_sent():
+    import asyncio
+    import json
+
+    import numpy as np
+    from websockets.asyncio.server import serve
+
+    from benchmarks.live_replay import replay
+
+    async def run():
+        async def early(ws):
+            await ws.recv()
+            await ws.send(
+                json.dumps(
+                    dict(
+                        v=1,
+                        type="ready",
+                        session_id="fixture",
+                        max_frame_bytes=6400,
+                        max_session_ms=600000,
+                    )
+                )
+            )
+            await ws.send(json.dumps(dict(v=1, type="completed", session_id="fixture")))
+
+        async with serve(early, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            _, report = await replay({}, np.zeros(32000), f"ws://127.0.0.1:{port}")
+        assert report["completed"] and report["error"] == "completed_before_stop"
+
+    asyncio.run(run())

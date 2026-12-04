@@ -91,8 +91,11 @@ async def replay(row, wave, url):
                         return
                     elif kind == "completed":
                         completed = msg["session_id"] == ready["session_id"]
-                        if completed and stop_sent is not None:
-                            stop_to_completed = monotonic() - stop_sent
+                        if completed:
+                            if stop_sent is None:
+                                failure = "completed_before_stop"
+                            else:
+                                stop_to_completed = monotonic() - stop_sent
                         return
 
             tasks = [asyncio.create_task(send()), asyncio.create_task(receive())]
