@@ -1,5 +1,7 @@
 import pytest
 
+pytest.importorskip("jsonschema")
+
 from protocol import load, valid, valid_pcm
 
 

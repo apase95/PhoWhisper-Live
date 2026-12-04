@@ -1,6 +1,10 @@
 from threading import Event
 
 import pytest
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+pytest.importorskip("jsonschema")
+
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
