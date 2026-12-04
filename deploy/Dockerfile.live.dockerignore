@@ -1,0 +1,16 @@
+**
+!pyproject.toml
+!src/
+!src/**
+!protocol/
+!protocol/**
+protocol/node_modules/
+!app/
+!app/**
+!evaluation/
+!evaluation/**
+!training/
+!training/**
+!deploy/
+!deploy/live-entrypoint.sh
+**/__pycache__/
