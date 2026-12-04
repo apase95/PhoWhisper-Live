@@ -24,8 +24,12 @@ from protocol import SETTINGS, valid
 ORIGIN = "http://127.0.0.1:3000"
 
 
+def as_pcm16(wave):
+    return np.round(np.clip(wave, -1, 32767 / 32768) * 32768).astype("<i2").tobytes()
+
+
 async def replay(row, wave, url):
-    pcm = np.round(np.clip(wave, -1, 32767 / 32768) * 32768).astype("<i2").tobytes()
+    pcm = as_pcm16(wave)
     finals, revisions = [], Counter()
     first = last_final = None
     completed = False
@@ -206,7 +210,10 @@ async def main_async(args):
         ref = norm(row["reference"])
         refs.append(ref)
         try:
-            offline.append(norm(transcribe(wave)))
+            pcm_wave = (
+                np.frombuffer(as_pcm16(wave), dtype="<i2").astype(np.float32) / 32768
+            )
+            offline.append(norm(transcribe(pcm_wave)))
         except Exception as exc:
             offline.append("")
             stats["offline_error"] = type(exc).__name__

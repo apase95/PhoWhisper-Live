@@ -36,3 +36,10 @@ docker run --rm --name phowhisper-live-local --network host \
 ```
 
 Verify `/ready` with `curl --fail http://127.0.0.1:8765/ready`, then run replay or the browser smoke. Stop with `docker stop phowhisper-live-local`; restart by rerunning the command. Do not publish ports or place a public reverse proxy in front of this local image. Cloud authentication, deployment, production drain, load and cost evidence remain out of scope for the local checkpoint; [ticket #7](https://github.com/apase95/PhoWhisper-Live/issues/7) stays open.
+For automated desktop Chrome E2E with an approved local WAV, start the server and static app, then run from the repo root:
+
+```sh
+npm --prefix web run test:e2e -- /private/chrome-mic.wav 87.5 /private/live-e2e
+```
+
+Use PCM WAV with enough leading and trailing silence and set the second argument to the number of PCM seconds to send before pressing Stop (less than the fake microphone file length). Set `CHROME_BIN` if needed. The script saves four screenshots and browser-clock timings. The first-partial timer starts at the first outbound PCM, **not** annotated speech onset. Screenshots can contain private text; never commit or attach unredacted images to a public PR.
