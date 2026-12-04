@@ -15,6 +15,7 @@ from faster_whisper.audio import decode_audio
 import jiwer
 import numpy as np
 from websockets.asyncio.client import connect
+from websockets.exceptions import ConnectionClosed
 
 from phowhisper.live_artifact import digest
 from phowhisper.pipeline import model_path, runtime_options, transcribe
@@ -34,6 +35,7 @@ async def replay(row, wave, url):
     first = last_final = stop_sent = stop_to_completed = None
     completed = False
     failure = None
+    close_code = None
     try:
         async with connect(url, origin=ORIGIN, open_timeout=5, close_timeout=1) as ws:
             await ws.send(
@@ -112,6 +114,9 @@ async def replay(row, wave, url):
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
+    except ConnectionClosed as exc:
+        close_code = exc.rcvd.code if exc.rcvd is not None else 1006
+        failure = failure or type(exc).__name__
     except Exception as exc:
         failure = failure or type(exc).__name__
     onset = row.get("speech_onset_s")
@@ -119,6 +124,7 @@ async def replay(row, wave, url):
     return finals, dict(
         completed=completed,
         error=failure or (None if completed else "missing_completion"),
+        close_code=close_code,
         first_partial_from_onset_s=first - onset
         if first is not None and onset is not None
         else None,
