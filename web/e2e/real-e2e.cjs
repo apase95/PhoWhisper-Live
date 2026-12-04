@@ -12,7 +12,8 @@ async function main() {
   const ui = process.env.LIVE_UI_URL || 'http://127.0.0.1:3000';
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',args:['--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${path.resolve(audio)}`]});
   try {
-    const context = await browser.newContext({permissions:['microphone'], viewport:{width:1120,height:720}});
+    const viewport = process.env.LIVE_E2E_MOBILE === "1" ? {width:390,height:844} : {width:1536,height:1024};
+    const context = await browser.newContext({permissions:['microphone'], viewport});
     await context.addInitScript(() => {
       window.e2e = {pcm:0, firstPcm:null, partial:null, final:null, stop:null, completed:null};
       const NativeSocket = window.WebSocket;
@@ -31,8 +32,9 @@ async function main() {
       }).observe(document,{subtree:true,childList:true,characterData:true});
     });
     const page = await context.newPage();
-    const image = name => page.screenshot({path:path.join(output,name)});
+    const image = name => page.screenshot({path:path.join(output,name),animations:"disabled",fullPage:true});
     await page.goto(ui);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Page must not overflow horizontally');
     await image('01-ready.png');
     await page.getByRole('button',{name:'Bắt đầu'}).click();
     await page.getByText('Đang thu',{exact:true}).waitFor({timeout:10000});
@@ -43,9 +45,12 @@ async function main() {
     await page.waitForFunction(n=>window.e2e.pcm>=n,+seconds*32000,{timeout:(+seconds+30)*1000});
     await page.getByRole('button',{name:'Dừng'}).click();
     await page.getByText('Đã hoàn tất',{exact:true}).waitFor({timeout:15000});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Transcript must not overflow horizontally');
     await image('04-completed.png');
+    await page.getByRole('region',{name:'Bản chép'}).screenshot({path:path.join(output,'05-transcript.png'),animations:'disabled'});
     const result = await page.evaluate(() => ({...window.e2e, finals:document.querySelectorAll('[data-kind=final]').length}));
     assert(result.completed > result.stop && result.partial > result.firstPcm && result.finals > 0);
+    assert.equal(await page.locator('[data-kind=partial]').count(),0,'A completed session must have no unfinished draft');
     const metrics = {pcm_seconds:result.pcm / 32000, first_pcm_to_visible_partial_ms:result.partial-result.firstPcm,first_pcm_to_visible_final_ms:result.final-result.firstPcm,stop_to_visible_completed_ms:result.completed-result.stop,final_segments:result.finals,chrome:browser.version()};
     await page.getByRole('button',{name:'Bắt đầu'}).click();
     await page.getByText('Đang thu',{exact:true}).waitFor({timeout:10000});
