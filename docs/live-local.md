@@ -7,3 +7,11 @@ The local server admits two sockets, queues up to four final jobs plus one pendi
 ## Microphone UI
 
 With Node.js ≥20.9, run `npm --prefix protocol ci`, `npm --prefix web ci`, then `npm --prefix web run dev`. Open `http://localhost:3000` in desktop Chrome and grant microphone access. Click **Bắt đầu**, speak, pause for a final, then click **Dừng** and wait for **Đã hoàn tất**. `npm --prefix web run build` writes the static export to `web/out/`; serve it on port 3000 for the default Origin. This app does not proxy the WebSocket. `NEXT_PUBLIC_LIVE_WS` is a build-time endpoint override, not a credential.
+
+For automated desktop Chrome E2E with an approved local WAV, start the server and static app, then run from the repo root:
+
+```sh
+npm --prefix web run test:e2e -- /private/chrome-mic.wav 87.5 /private/live-e2e
+```
+
+Use PCM WAV with enough leading and trailing silence and set the second argument to the number of PCM seconds to send before pressing Stop (less than the fake microphone file length). Set `CHROME_BIN` if needed. The script saves four screenshots and browser-clock timings. The first-partial timer starts at the first outbound PCM, **not** annotated speech onset. Screenshots can contain private text; never commit or attach unredacted images to a public PR.
