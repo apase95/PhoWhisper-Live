@@ -1,4 +1,12 @@
-import type {ReactNode} from "react";
-export default function Layout({children}: {children:ReactNode}) {
-  return <html lang="vi"><body style={{fontFamily:"system-ui",maxWidth:720,margin:"3rem auto",padding:"0 1rem"}}>{children}</body></html>;
+import type {Metadata} from 'next';
+import type {ReactNode} from 'react';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'PhoWhisper Live',
+  description: 'Chép lời tiếng Việt trực tiếp từ micro.',
+};
+
+export default function Layout({children}: {children: ReactNode}) {
+  return <html lang="vi"><body className="min-h-dvh font-sans text-ink antialiased">{children}</body></html>;
 }
