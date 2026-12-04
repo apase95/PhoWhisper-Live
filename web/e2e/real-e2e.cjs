@@ -13,8 +13,7 @@ async function main() {
   const browser = await chromium.launch({executablePath:process.env.CHROME_BIN || '/usr/bin/google-chrome',args:['--use-fake-device-for-media-stream',`--use-file-for-fake-audio-capture=${path.resolve(audio)}`]});
   try {
     const context = await browser.newContext({permissions:['microphone'], viewport:{width:1120,height:720}});
-    const page = await context.newPage();
-    await page.addInitScript(() => {
+    await context.addInitScript(() => {
       window.e2e = {pcm:0, firstPcm:null, partial:null, final:null, stop:null, completed:null};
       const NativeSocket = window.WebSocket;
       window.WebSocket = class extends NativeSocket {
@@ -31,6 +30,7 @@ async function main() {
         if (document.querySelector('[role=status]')?.textContent === 'Đã hoàn tất') window.e2e.completed ??= performance.now();
       }).observe(document,{subtree:true,childList:true,characterData:true});
     });
+    const page = await context.newPage();
     const image = name => page.screenshot({path:path.join(output,name)});
     await page.goto(ui);
     await image('01-ready.png');
