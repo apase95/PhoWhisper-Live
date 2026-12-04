@@ -61,3 +61,29 @@ def test_replay_paces_pcm_and_sends_stop_after_last_frame():
         assert min(b - a for a, b in zip(arrivals, arrivals[1:])) > 0.05
 
     asyncio.run(run())
+
+
+def test_replay_keeps_admission_error_separate_from_missing_events():
+    import asyncio
+    import json
+
+    import numpy as np
+    from websockets.asyncio.server import serve
+
+    from benchmarks.live_replay import replay
+
+    async def run():
+        async def reject(ws):
+            await ws.recv()
+            await ws.send(json.dumps(dict(v=1, type="error", code="overloaded")))
+
+        async with serve(reject, "127.0.0.1", 0) as server:
+            port = server.sockets[0].getsockname()[1]
+            _, report = await replay(
+                {"speech_onset_s": 0.1}, np.zeros(3200), f"ws://127.0.0.1:{port}"
+            )
+        assert report["error"] == "overloaded"
+        assert report["speech_onset_annotated"] and not report["first_partial_received"]
+        assert not report["completed"] and report["stop_to_completed_s"] is None
+
+    asyncio.run(run())
