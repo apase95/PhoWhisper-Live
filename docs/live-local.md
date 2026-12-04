@@ -20,3 +20,10 @@ python benchmarks/live_replay.py --artifact-sha256 "$DIGEST" \
 ```
 
 The manifest is `{"samples":[{"id":"opaque-1","audio":"clip.wav","reference":"…","speech_onset_s":0.3,"speech_end_s":2.8}]}`. Offsets are optional labels; latency is missing rather than estimated if offsets are absent. This is replay-client receive latency, **not** Chrome display latency. Boundary counts flag insertions/deletions near joins, not proven segmentation errors. Use `--server-pid` on Linux for sampled peak RSS; queue peak is since service start, so restart the local server for a clean benchmark. Keep the manifest, reference text, audio and detailed reports private. See [beta gates](https://github.com/apase95/PhoWhisper-Live/issues/9) and issue #10 for approval before reporting quality.
+For automated desktop Chrome E2E with an approved local WAV, start the server and static app, then run from the repo root:
+
+```sh
+npm --prefix web run test:e2e -- /private/chrome-mic.wav 87.5 /private/live-e2e
+```
+
+Use PCM WAV with enough leading and trailing silence and set the second argument to the number of PCM seconds to send before pressing Stop (less than the fake microphone file length). Set `CHROME_BIN` if needed. The script saves four screenshots and browser-clock timings. The first-partial timer starts at the first outbound PCM, **not** annotated speech onset. Screenshots can contain private text; never commit or attach unredacted images to a public PR.
