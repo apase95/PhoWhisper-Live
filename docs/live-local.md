@@ -1,0 +1,5 @@
+# Local Live development
+
+From the repository root, install `pip install -e '.[live,dev]'`, then run `python -m phowhisper.streaming_server --local`. The service binds to `127.0.0.1:8765`; `GET /ready` becomes available after warm-up. It uses the existing local CT2 artifact; override its directory with `PHOWHISPER_CT2_MODEL_PATH` if needed. Defaults: CPU INT8, Vietnamese transcription, beam 1. Do not proxy or expose this local-mode service to a network. This is not Cognito or pilot authentication.
+
+The local server admits two sockets, queues up to four final jobs plus one pending partial per admitted connection, and serializes CT2 calls off the event loop. On socket end it drops queued work. A native decode already running cannot be interrupted; if it stalls, drain times out and the worker must be restarted locally. Segment maximum is 20 seconds (hard split with no overlap), pre-roll 256 ms, silence 640 ms, draft cadence 768 ms of voiced frames. These are engineering defaults, not pilot measurements. See the [wire contract](../protocol/README.md).

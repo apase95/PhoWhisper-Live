@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["faster-whisper==1.2.1", "ctranslate2==4.9.0", "av==16.1.0", "numpy>=1.26"]
 
 [project.optional-dependencies]
-live = ["jsonschema>=4.23,<5"]
+live = ["jsonschema>=4.23,<5", "fastapi>=0.115,<1", "uvicorn[standard]>=0.34,<1", "websockets>=14,<17"]
 audio = ["librosa>=0.10", "matplotlib>=3.8", "soundfile>=0.12"]
 web = ["gradio==5.49.1", "librosa>=0.10", "matplotlib>=3.8", "soundfile>=0.12"]
 conversion = ["torch>=2.2", "openai-whisper>=20240930", "safetensors>=0.4"]
@@ -19,7 +19,7 @@ longform = ["faster-whisper==1.2.1", "av==16.1.0"]
 ct2-conversion = ["ctranslate2>=4.5,<5", "transformers==4.57.6", "safetensors>=0.4"]
 training = ["torch>=2.2", "transformers==4.57.6", "accelerate>=1.2,<2", "datasets>=3,<5", "soundfile>=0.12", "jiwer==4.0.0"]
 lora = ["torch>=2.6", "peft==0.18.1", "scipy>=1.11"] # Install with training extra, or requirements-lora.txt.
-dev = ["ruff==0.14.5", "pytest==9.0.1"]
+dev = ["ruff==0.14.5", "pytest==9.0.1", "httpx>=0.28,<1"]
 
 [project.scripts]
 phowhisper = "phowhisper.cli:main"
