@@ -20,3 +20,19 @@ python benchmarks/live_replay.py --artifact-sha256 "$DIGEST" \
 ```
 
 The manifest is `{"samples":[{"id":"opaque-1","audio":"clip.wav","reference":"…","speech_onset_s":0.3,"speech_end_s":2.8}]}`. Offsets are optional labels; latency is missing rather than estimated if offsets are absent. This is replay-client receive latency, **not** Chrome display latency. Boundary counts flag insertions/deletions near joins, not proven segmentation errors. Use `--server-pid` on Linux for sampled peak RSS; queue peak is since service start, so restart the local server for a clean benchmark. Keep the manifest, reference text, audio and detailed reports private. See [beta gates](https://github.com/apase95/PhoWhisper-Live/issues/9) and issue #10 for approval before reporting quality.
+
+## Local container (Linux)
+
+This image is separate from Lambda. It does not contain model weights or configure any AWS resources. Mount the approved local model read-only, verify the digest, and use Linux host networking so the service can still enforce loopback. Stop the native service first if port 8765 is busy.
+
+```sh
+docker build -f deploy/Dockerfile.live -t phowhisper-live:local .
+MODEL_DIR=$(realpath models/official/ct2-preparation-20261116/ct2-small-fp32)
+export PHOWHISPER_CT2_MODEL_PATH="$MODEL_DIR"
+DIGEST=$(PYTHONPATH=src:. python benchmarks/live_replay.py --digest)
+docker run --rm --name phowhisper-live-local --network host \
+  --mount "type=bind,src=$MODEL_DIR,dst=/model,readonly" \
+  -e PHOWHISPER_LIVE_ARTIFACT_SHA256="$DIGEST" phowhisper-live:local
+```
+
+Verify `/ready` with `curl --fail http://127.0.0.1:8765/ready`, then run replay or the browser smoke. Stop with `docker stop phowhisper-live-local`; restart by rerunning the command. Do not publish ports or place a public reverse proxy in front of this local image. Cloud authentication, deployment, production drain, load and cost evidence remain out of scope for the local checkpoint; [ticket #7](https://github.com/apase95/PhoWhisper-Live/issues/7) stays open.
