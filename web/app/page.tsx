@@ -5,7 +5,7 @@ import {connect} from '../socket';
 import {type Segment, segmentTime, update} from '../transcript';
 
 export default function Page() {
-  const [state, setState] = useState('Sẵn sàng');
+  const [state, setState] = useState('Ready');
   const [segments, setSegments] = useState<Segment[]>([]);
   const [recording,setRecording] = useState(false);
   const [busy,setBusy] = useState(false);
@@ -29,29 +29,29 @@ export default function Page() {
     function finish(message: string) { if (alive) { cancel(); setBusy(false); setRecording(false); setState(message); } }
     current.current = {cancel, stop: () => {
       if (!recorder || !socket) return;
-      setRecording(false); setState('Đang chốt');
-      timer = setTimeout(() => finish('Lỗi: hết thời gian chốt'), 13000);
+      setRecording(false); setState('Finishing transcript…');
+      timer = setTimeout(() => finish('Timed out while finishing the transcript.'), 13000);
       void recorder.stop().then(() => { if (alive) socket?.stop(); });
     }};
-    setSegments([]); setBusy(true); setState('Đang xin quyền micro');
+    setSegments([]); setBusy(true); setState('Requesting microphone access…');
     try {
       stream = await navigator.mediaDevices.getUserMedia({audio:true});
       if (!alive) { stream.getTracks().forEach(t => t.stop()); return; }
-      setState('Đang kết nối');
+      setState('Connecting…');
       socket = connect(async msg => {
         if (!alive) return;
         if (msg.type === 'ready') {
           try {
             const opened = await openRecorder(stream!, data => socket?.pcm(data));
             if (!alive) { opened.close(); return; }
-            recorder = opened; setRecording(true); setState('Đang thu');
-          } catch { finish('Lỗi: không thể mở bộ thu'); }
-        } else if (msg.type === 'completed') finish('Đã hoàn tất');
+            recorder = opened; setRecording(true); setState('Recording');
+          } catch { finish('Could not start recording.'); }
+        } else if (msg.type === 'completed') finish('Completed');
         else if (msg.type === 'partial' || msg.type === 'final') setSegments(old => update(old,msg));
-      }, reason => finish(`Phiên bị ngắt (${reason})`));
-    } catch { finish('Không thể truy cập micro. Kiểm tra quyền trình duyệt.'); }
+      }, reason => finish(`Session interrupted (${reason})`));
+    } catch { finish('Cannot access the microphone. Check your browser permissions.'); }
   }
-  const showWarning = !busy && state !== 'Sẵn sàng' && state !== 'Đã hoàn tất';
+  const showWarning = !busy && state !== 'Ready' && state !== 'Completed';
   return (
     <main className="mx-auto grid w-full max-w-[1536px] gap-5 px-4 py-5 sm:px-8 sm:py-9 lg:px-[5.55%] lg:py-14">
       <section aria-labelledby="live-title" data-recording={recording}
@@ -73,21 +73,21 @@ export default function Page() {
         <p role="status" className={`mt-2 text-lg font-medium sm:text-2xl ${showWarning ? 'text-rose-200' : ''}`}>{state}</p>
         <div className="mt-6 flex w-full max-w-[460px] flex-wrap justify-center gap-3 sm:mt-8">
           <button type="button" disabled={busy} onClick={start}
-            className="min-h-12 min-w-28 flex-1 rounded-xl border border-lilac bg-lilac/10 px-4 py-2.5 font-medium shadow-[0_0_0_3px_#b474eb2b] transition hover:bg-lilac/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lilac disabled:opacity-45">Bắt đầu</button>
+            className="min-h-12 min-w-28 flex-1 rounded-xl border border-lilac bg-lilac/10 px-4 py-2.5 font-medium shadow-[0_0_0_3px_#b474eb2b] transition hover:bg-lilac/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lilac disabled:opacity-45">Start</button>
           <button type="button" disabled={!recording} onClick={() => current.current?.stop()}
-            className="min-h-12 min-w-28 flex-1 rounded-xl border border-rose-300/80 bg-rose-400/10 px-4 py-2.5 font-medium text-rose-100 transition hover:bg-rose-400/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-300 disabled:opacity-45">Dừng</button>
+            className="min-h-12 min-w-28 flex-1 rounded-xl border border-rose-300/80 bg-rose-400/10 px-4 py-2.5 font-medium text-rose-100 transition hover:bg-rose-400/25 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-rose-300 disabled:opacity-45">Stop</button>
         </div>
       </section>
       <section aria-labelledby="transcript-title" className="live-panel min-h-[220px] rounded-3xl border border-line p-5 sm:p-8 lg:px-14">
-        <h2 id="transcript-title" className="text-2xl font-semibold tracking-wide sm:text-3xl">Bản chép</h2>
+        <h2 id="transcript-title" className="text-2xl font-semibold tracking-wide sm:text-3xl">Transcript</h2>
         {segments.length === 0 ? (
-          <p className="mt-5 text-muted">{busy ? 'Đang chờ lời nói…' : 'Bắt đầu thu để xem bản chép tại đây.'}</p>
+          <p className="mt-5 text-muted">{busy ? 'Waiting for speech…' : 'Start recording to see your transcript here.'}</p>
         ) : (
           <ol className="mt-5 grid gap-4">
             {segments.map(s => (
               <li key={s.segment_id} data-kind={s.type} className="grid grid-cols-[3.3rem_minmax(0,1fr)] items-baseline gap-3 break-words text-base sm:grid-cols-[6rem_minmax(0,1fr)] sm:text-xl">
                 <span className="font-medium tabular-nums text-lilac">{segmentTime(s.start_sample)}</span>
-                <span>{s.text}{s.type === 'partial' && <span className="ml-2 text-xs font-semibold text-lilac">{busy ? 'Nháp' : 'Chưa chốt'}</span>}</span>
+                <span><span lang="vi" translate="no">{s.text}</span>{s.type === 'partial' && <span className="ml-2 text-xs font-semibold text-lilac">{busy ? 'Draft' : 'Unfinished'}</span>}</span>
               </li>
             ))}
           </ol>
