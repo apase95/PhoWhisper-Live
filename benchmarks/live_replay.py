@@ -31,7 +31,7 @@ def as_pcm16(wave):
 async def replay(row, wave, url):
     pcm = as_pcm16(wave)
     finals, revisions = [], Counter()
-    first = last_final = None
+    first = last_final = stop_sent = stop_to_completed = None
     completed = False
     failure = None
     try:
@@ -48,11 +48,15 @@ async def replay(row, wave, url):
                 )
             )
             ready = json.loads(await asyncio.wait_for(ws.recv(), 6))
-            if not valid("await_ready", "server", ready) or ready["type"] != "ready":
+            if not valid("await_ready", "server", ready):
+                raise ValueError("invalid ready event")
+            if ready["type"] == "error":
+                failure = ready["code"]
                 raise ValueError("ready rejected")
             start = monotonic()
 
             async def send():
+                nonlocal stop_sent
                 for offset in range(0, len(pcm), 3200):
                     await asyncio.sleep(
                         max(
@@ -61,10 +65,11 @@ async def replay(row, wave, url):
                         )
                     )
                     await ws.send(pcm[offset : offset + 3200])
+                stop_sent = monotonic()
                 await ws.send('{"v":1,"type":"stop"}')
 
             async def receive():
-                nonlocal first, last_final, completed, failure
+                nonlocal first, last_final, completed, failure, stop_to_completed
                 async for raw in ws:
                     msg = json.loads(raw)
                     kind = msg.get("type")
@@ -86,11 +91,20 @@ async def replay(row, wave, url):
                         return
                     elif kind == "completed":
                         completed = msg["session_id"] == ready["session_id"]
+                        if completed and stop_sent is not None:
+                            stop_to_completed = monotonic() - stop_sent
                         return
 
             tasks = [asyncio.create_task(send()), asyncio.create_task(receive())]
             try:
-                await asyncio.wait_for(asyncio.gather(*tasks), len(wave) / 16000 + 15)
+                async with asyncio.timeout(len(wave) / 16000 + 15):
+                    done, _ = await asyncio.wait(
+                        tasks, return_when=asyncio.FIRST_COMPLETED
+                    )
+                    for task in done:
+                        task.result()
+                    if tasks[0] in done:
+                        await tasks[1]
             finally:
                 for task in tasks:
                     task.cancel()
@@ -108,6 +122,11 @@ async def replay(row, wave, url):
         last_final_from_speech_end_s=last_final - end
         if last_final is not None and end is not None
         else None,
+        first_partial_received=first is not None,
+        final_received=last_final is not None,
+        speech_onset_annotated=onset is not None,
+        speech_end_annotated=end is not None,
+        stop_to_completed_s=stop_to_completed,
         draft_updates=sum(revisions.values()),
         draft_revisions=sum(max(0, n - 1) for n in revisions.values()),
         segments=len(finals),
@@ -255,6 +274,17 @@ async def main_async(args):
         offline=score(offline),
         live=score(online),
         failed=sum(bool(d["error"] or d.get("offline_error")) for d in details),
+        events=dict(
+            missing_partial=sum(not row["first_partial_received"] for row in details),
+            missing_final=sum(not row["final_received"] for row in details),
+            missing_onset_annotation=sum(
+                not row["speech_onset_annotated"] for row in details
+            ),
+            missing_end_annotation=sum(
+                not row["speech_end_annotated"] for row in details
+            ),
+        ),
+        stop_to_completed=percentiles("stop_to_completed_s"),
         first_partial=percentiles("first_partial_from_onset_s"),
         final=percentiles("last_final_from_speech_end_s"),
         process_peak_rss_kib=max(peak, default=None),

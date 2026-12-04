@@ -19,7 +19,7 @@ python benchmarks/live_replay.py --artifact-sha256 "$DIGEST" \
   --manifest /local/approved.json --output /local/replay.json --concurrency 2
 ```
 
-The manifest is `{"samples":[{"id":"opaque-1","audio":"clip.wav","reference":"…","speech_onset_s":0.3,"speech_end_s":2.8}]}`. Offsets are optional labels; latency is missing rather than estimated if offsets are absent. This is replay-client receive latency, **not** Chrome display latency. Boundary counts flag insertions/deletions near joins, not proven segmentation errors. Use `--server-pid` on Linux for sampled peak RSS; queue peak is since service start, so restart the local server for a clean benchmark. Keep the manifest, reference text, audio and detailed reports private. See [beta gates](https://github.com/apase95/PhoWhisper-Live/issues/9) and issue #10 for approval before reporting quality.
+The manifest is `{"samples":[{"id":"opaque-1","audio":"clip.wav","reference":"…","speech_onset_s":0.3,"speech_end_s":2.8}]}`. Offsets are optional labels. The replay JSON distinguishes missing events from missing annotations, retains server error codes, and reports Stop-to-completed separately. No speech-onset or speech-end latency is estimated when offsets are absent. This is replay-client receive latency, **not** Chrome display latency. Boundary counts flag insertions/deletions near joins, not proven segmentation errors. Use `--server-pid` on Linux for sampled peak RSS; queue peak is since service start, so restart the local server for a clean benchmark. Keep the manifest, reference text, audio and detailed reports private. See [beta gates](https://github.com/apase95/PhoWhisper-Live/issues/9) and issue #10 for approval before reporting quality.
 
 ## Local container (Linux)
 
