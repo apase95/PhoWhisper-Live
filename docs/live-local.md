@@ -43,3 +43,5 @@ npm --prefix web run test:e2e -- /private/chrome-mic.wav 87.5 /private/live-e2e
 ```
 
 Use PCM WAV with enough leading and trailing silence and set the second argument to the number of PCM seconds to send before pressing Stop (less than the fake microphone file length). Set `CHROME_BIN` if needed. The script saves four screenshots and browser-clock timings. The first-partial timer starts at the first outbound PCM, **not** annotated speech onset. Screenshots can contain private text; never commit or attach unredacted images to a public PR.
+
+For the automated container integrity, readiness, restart and clean-stop smoke (port 8765 must be free), run `sh deploy/smoke-live-container.sh "$MODEL_DIR" "$DIGEST"` from the repository root after building the image.
