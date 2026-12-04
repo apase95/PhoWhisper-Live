@@ -2,7 +2,7 @@ name: Live CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, live/11-ci, live/07-aws-foundation, live/08-release-prep]
 permissions:
   contents: read
 concurrency:
