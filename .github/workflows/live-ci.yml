@@ -38,3 +38,15 @@ jobs:
       - run: npm --prefix protocol ci && npm --prefix protocol test
       - run: npm --prefix web ci && npm --prefix web test
       - run: npm --prefix web run build
+  terraform:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.13.5'
+      - run: terraform -chdir=infra/live fmt -check -recursive
+      - run: terraform -chdir=infra/live init -backend=false -input=false -lockfile=readonly
+      - run: terraform -chdir=infra/live validate -no-color
+      - run: terraform -chdir=infra/live test -no-color
