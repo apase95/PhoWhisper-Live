@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #f8eeff;
+  --color-muted: #c4b1d8;
+  --color-lilac: #d39eff;
+  --color-line: #513b6b;
+}
+
+body {
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 50% 38%, #1a0e2a, #0b0613 72%);
+}
+
+.live-panel {
+  background: radial-gradient(ellipse at 50% 35%, #24103e, #160b23 76%);
+}
+
+.live-robot {
+  background: linear-gradient(170deg, #c799ed, #623496 74%, #47246e);
+  box-shadow: 0 0 45px #b571ef38, inset 0 2px 9px #f0d1ff70;
+}
+
+.live-eye {
+  background: linear-gradient(#fff7ff, #ddb7f5 55%, #fff1ff);
+  box-shadow: 0 0 12px #d398ff50;
+}
+
+.live-frame[data-recording="true"] .live-wave span {
+  animation: live-wave .9s ease-in-out infinite alternate;
+}
+
+@keyframes live-wave {
+  from { transform: scaleY(.48); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-frame[data-recording="true"] .live-wave span { animation: none; }
+}
