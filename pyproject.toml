@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = ["faster-whisper==1.2.1", "ctranslate2==4.9.0", "av==16.1.0", "numpy>=1.26"]
 
 [project.optional-dependencies]
-live = ["jsonschema>=4.23,<5", "fastapi>=0.115,<1", "uvicorn[standard]>=0.34,<1", "websockets>=14,<17"]
+live = ["jsonschema>=4.23,<5", "fastapi>=0.115,<1", "uvicorn[standard]>=0.34,<1", "websockets>=14,<17", "jiwer==4.0.0"]
 audio = ["librosa>=0.10", "matplotlib>=3.8", "soundfile>=0.12"]
 web = ["gradio==5.49.1", "librosa>=0.10", "matplotlib>=3.8", "soundfile>=0.12"]
 conversion = ["torch>=2.2", "openai-whisper>=20240930", "safetensors>=0.4"]
