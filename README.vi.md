@@ -8,9 +8,9 @@
 ![PhoWhisper architecture](docs/assets/architecture/whisper-architecture.png)
 ![PhoWhisper-Live architecture](docs/assets/architecture/phowhisper-live-architecture-vi.svg)
 
-## Demo Live chạy local
+## Demo Live
 
-Chưa có video demo Live.
+![Demo PhoWhisper Live: transcript tiếng Việt cập nhật trong Chrome](public/assets/PhoWhisper_Live_Demo_Video.gif)
 
 ## Kiến trúc AWS production
 

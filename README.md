@@ -8,9 +8,9 @@
 ![PhoWhisper architecture](docs/assets/architecture/whisper-architecture.png)
 ![PhoWhisper-Live architecture](docs/assets/architecture/phowhisper-live-architecture.svg)
 
-## Local Live demo
+## Live demo
 
-No Live demo video yet.
+![PhoWhisper Live demo: Vietnamese transcript updates in Chrome](public/assets/PhoWhisper_Live_Demo_Video.gif)
 
 ## AWS production architecture
 
