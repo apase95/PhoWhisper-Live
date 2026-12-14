@@ -12,8 +12,6 @@
 
 ![PhoWhisper Live demo: Vietnamese transcript updates in Chrome](public/assets/PhoWhisper_Live_Demo_Video.gif)
 
-[Full-resolution recording (WebM)](public/assets/PhoWhisper_Live_Demo_Video.webm). This recording shows a local Chrome test, not an AWS deployment.
-
 ## AWS production architecture
 
 ![Production architecture](public/assets/PhoWhisper_Live_Light_Deployment_Architecture.png)
