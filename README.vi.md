@@ -10,7 +10,9 @@
 
 ## Demo Live
 
-[Xem video demo Live (WebM)](public/assets/PhoWhisper_Live_Demo_Video.webm). Video ghi lại bài test trên Chrome ở máy cục bộ, không phải bản triển khai AWS.
+![Demo PhoWhisper Live: transcript tiếng Việt cập nhật trong Chrome](public/assets/PhoWhisper_Live_Demo_Video.gif)
+
+[Bản ghi độ phân giải đầy đủ (WebM)](public/assets/PhoWhisper_Live_Demo_Video.webm). Video ghi lại bài test trên Chrome ở máy cục bộ, không phải bản triển khai AWS.
 
 ## Kiến trúc AWS production
 
