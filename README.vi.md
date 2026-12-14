@@ -8,9 +8,9 @@
 ![PhoWhisper architecture](docs/assets/architecture/whisper-architecture.png)
 ![PhoWhisper-Live architecture](docs/assets/architecture/phowhisper-live-architecture-vi.svg)
 
-## Demo Live chạy local
+## Demo Live
 
-Chưa có video demo Live.
+[Xem video demo Live (WebM)](public/assets/PhoWhisper_Live_Demo_Video.webm). Video ghi lại bài test trên Chrome ở máy cục bộ, không phải bản triển khai AWS.
 
 ## Kiến trúc AWS production
 

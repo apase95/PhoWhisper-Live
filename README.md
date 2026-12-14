@@ -8,9 +8,9 @@
 ![PhoWhisper architecture](docs/assets/architecture/whisper-architecture.png)
 ![PhoWhisper-Live architecture](docs/assets/architecture/phowhisper-live-architecture.svg)
 
-## Local Live demo
+## Live demo
 
-No Live demo video yet.
+[Watch the Live demo (WebM)](public/assets/PhoWhisper_Live_Demo_Video.webm). This recording shows a local Chrome test, not an AWS deployment.
 
 ## AWS production architecture
 
